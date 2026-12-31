@@ -1,4 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Comuns -->
     <string name="app_name">Nodist</string>
     <string name="accessibility_service_description">Detecta a abertura de aplicativos monitorados para aplicar seus limites de tempo e horários de bloqueio localmente, sem coletar conteúdo de tela.</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_nodist_logo">Logo do Nodist</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_remove">Remover</string>
+    <string name="action_deactivate">Desativar</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Configure a proteção do Nodist</string>
+    <string name="onboarding_subtitle">O Nodist funciona 100% offline e precisa de 3 permissões nativas do Android.</string>
+    <string name="onboarding_perm_accessibility_title">Serviço de Acessibilidade</string>
+    <string name="onboarding_perm_accessibility_desc">Detecta a abertura dos apps monitorados sem gastar bateria.</string>
+    <string name="onboarding_perm_accessibility_restricted_hint">Dica: no Android 13+, pode ser necessário liberar \'Configurações restritas\' nas informações do app.</string>
+    <string name="onboarding_perm_usage_title">Acesso ao Uso</string>
+    <string name="onboarding_perm_usage_desc">Consulta o tempo diário gasto em cada aplicativo.</string>
+    <string name="onboarding_perm_overlay_title">Sobreposição sobre outros apps</string>
+    <string name="onboarding_perm_overlay_desc">Exibe a tela de bloqueio imediatamente.</string>
+    <string name="onboarding_badge_granted">Concedida</string>
+    <string name="onboarding_badge_pending">Pendente</string>
+    <string name="onboarding_action_enable">Ativar</string>
+    <string name="onboarding_action_continue">Continuar para o Nodist</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_status_active">Proteção Ativa</string>
+    <string name="dashboard_status_attention">Atenção</string>
+    <string name="dashboard_permission_banner">Proteção incompleta. Toque para reativar as permissões.</string>
+    <string name="dashboard_metric_avoided_label">Tentativas evitadas hoje</string>
+    <string name="dashboard_metric_usage_label">Nos apps monitorados</string>
+    <string name="dashboard_section_apps">Apps monitorados</string>
+    <plurals name="dashboard_active_count">
+        <item quantity="one">%d ativo</item>
+        <item quantity="other">%d ativos</item>
+    </plurals>
+    <string name="dashboard_badge_allowed">Liberado</string>
+    <string name="dashboard_badge_blocked">Bloqueado</string>
+    <string name="dashboard_badge_schedule">Horário bloqueado</string>
+    <string name="dashboard_badge_uninstalled">Desinstalado</string>
+    <string name="dashboard_remaining_format">Restam %1$s</string>
+    <string name="dashboard_limit_reached">Limite atingido</string>
+    <string name="dashboard_usage_today_format">%1$s hoje</string>
+    <string name="dashboard_no_daily_limit">Sem limite diário</string>
+    <plurals name="dashboard_avoided_attempts_today">
+        <item quantity="one">%d tentativa evitada hoje</item>
+        <item quantity="other">%d tentativas evitadas hoje</item>
+    </plurals>
+    <string name="dashboard_empty_title">Nenhum app monitorado</string>
+    <string name="dashboard_empty_subtitle">Adicione os aplicativos que mais distraem você.</string>
+    <string name="dashboard_empty_cta">Selecionar apps</string>
+    <string name="dashboard_fab_manage_apps">Gerenciar apps</string>
+    <string name="dashboard_uninstalled_dialog_title">Aplicativo desinstalado</string>
+    <string name="dashboard_uninstalled_dialog_body">%1$s não está mais instalado neste dispositivo. Deseja desativar o monitoramento ou remover o registro definitivamente?</string>
+
+    <!-- Seleção de Aplicativos -->
+    <string name="apps_title">Selecionar aplicativos</string>
+    <string name="apps_search_placeholder">Buscar aplicativo...</string>
+    <string name="apps_search_clear_cd">Limpar busca</string>
+    <string name="apps_label_monitored">Monitorado</string>
+    <string name="apps_empty_search_format">Nenhum aplicativo encontrado para \"%1$s\"</string>
+    <string name="apps_empty_search_clear">Limpar busca</string>
+    <string name="apps_empty_none">Nenhum aplicativo encontrado.</string>
+
+    <!-- Configuração de Regras e Editor de Intervalo -->
+    <string name="rules_menu_more_cd">Mais opções</string>
+    <string name="rules_menu_deactivate">Desativar monitoramento</string>
+    <string name="rules_menu_remove_all">Remover app e histórico</string>
+    <string name="rules_discard_dialog_title">Descartar alterações?</string>
+    <string name="rules_discard_dialog_body">Você alterou o limite diário e ainda não salvou. Deseja descartar as alterações?</string>
+    <string name="rules_discard_continue">Continuar editando</string>
+    <string name="rules_discard_confirm">Descartar</string>
+    <string name="rules_remove_dialog_title">Remover app e histórico?</string>
+    <string name="rules_remove_dialog_body">Isso excluirá definitivamente todas as regras, intervalos e o histórico de %1$s. Essa ação não pode ser desfeita.</string>
+    <string name="rules_remove_confirm">Remover</string>
+    <string name="rules_daily_limit_title">Limite diário</string>
+    <string name="rules_usage_today_subtitle">Uso hoje: %1$s</string>
+    <string name="rules_limit_per_day_format">%1$s / dia</string>
+    <string name="rules_chip_15m">15 min</string>
+    <string name="rules_chip_30m">30 min</string>
+    <string name="rules_chip_45m">45 min</string>
+    <string name="rules_chip_1h">1h</string>
+    <string name="rules_chip_custom">Personalizado</string>
+    <string name="rules_custom_dialog_title">Limite personalizado</string>
+    <string name="rules_custom_dialog_hint">Minutos por dia (1 a 1440)</string>
+    <string name="rules_custom_dialog_error">Informe um número inteiro entre 1 e 1440.</string>
+    <string name="rules_custom_dialog_apply">Aplicar</string>
+    <string name="rules_limit_already_reached_warning">Esse limite já foi atingido hoje. O app será bloqueado imediatamente após salvar.</string>
+    <string name="rules_schedules_title">Intervalos de bloqueio</string>
+    <string name="rules_schedules_or_legend">O app bloqueia se atingir o limite diário ou entrar em qualquer intervalo ativo.</string>
+    <string name="rules_schedules_empty">Nenhum intervalo configurado.</string>
+    <string name="rules_schedules_add">+ Adicionar intervalo</string>
+    <string name="rules_schedule_next_day_badge">+1 dia</string>
+    <string name="rules_schedule_delete_cd">Excluir intervalo</string>
+    <string name="rules_schedule_delete_dialog_title">Excluir intervalo?</string>
+    <string name="rules_schedule_delete_dialog_body">O intervalo %1$s será removido deste aplicativo.</string>
+    <string name="rules_schedule_delete_confirm">Excluir</string>
+    <string name="rules_snackbar_limit_saved">Limite diário salvo.</string>
+    <string name="rules_snackbar_invalid_limit">Informe um limite válido entre 1 e 1440 minutos.</string>
+    <string name="rules_snackbar_schedule_saved">Intervalo salvo.</string>
+    <string name="rules_snackbar_schedule_deleted">Intervalo excluído.</string>
+    <string name="schedule_editor_new_title">Novo intervalo</string>
+    <string name="schedule_editor_edit_title">Editar intervalo</string>
+    <string name="schedule_editor_start_label">Início</string>
+    <string name="schedule_editor_end_label">Término</string>
+    <string name="schedule_editor_overnight_notice">Bloqueia durante a madrugada até a manhã do dia seguinte.</string>
+    <string name="schedule_editor_days_title">Dias da semana</string>
+    <string name="schedule_editor_preset_weekdays">Seg–Sex</string>
+    <string name="schedule_editor_preset_weekend">Fim de semana</string>
+    <string name="schedule_editor_preset_all">Todos</string>
+    <string name="schedule_editor_error_same_time">O horário de término deve ser diferente do início.</string>
+    <string name="schedule_editor_error_no_days">Selecione pelo menos um dia da semana.</string>
+    <string name="schedule_editor_save">Salvar intervalo</string>
+    <string name="schedule_time_picker_start_title">Horário de início</string>
+    <string name="schedule_time_picker_end_title">Horário de término</string>
+    <string name="schedule_time_picker_confirm">Confirmar</string>
+
+    <!-- Dias da semana -->
+    <string name="day_sunday">Domingo</string>
+    <string name="day_monday">Segunda-feira</string>
+    <string name="day_tuesday">Terça-feira</string>
+    <string name="day_wednesday">Quarta-feira</string>
+    <string name="day_thursday">Quinta-feira</string>
+    <string name="day_friday">Sexta-feira</string>
+    <string name="day_saturday">Sábado</string>
+    <string name="day_short_sun">D</string>
+    <string name="day_short_mon">S</string>
+    <string name="day_short_tue">T</string>
+    <string name="day_short_wed">Q</string>
+    <string name="day_short_thu">Q</string>
+    <string name="day_short_fri">S</string>
+    <string name="day_short_sat">S</string>
+
+    <!-- Tela de Bloqueio -->
+    <string name="blocker_title">Acesso bloqueado pelo Nodist</string>
+    <string name="blocker_fallback_app_name">Aplicativo monitorado</string>
+    <string name="blocker_reason_daily_limit_format">Limite diário de %1$d min atingido</string>
+    <string name="blocker_reason_daily_limit_generic">Limite diário atingido</string>
+    <string name="blocker_reason_schedule_format">Bloqueado até %1$s</string>
+    <string name="blocker_reason_schedule_generic">Horário bloqueado</string>
+    <string name="blocker_action_home">Voltar para o início</string>
 </resources>

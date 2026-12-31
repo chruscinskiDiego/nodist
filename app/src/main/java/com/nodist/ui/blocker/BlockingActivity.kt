@@ -2,10 +2,12 @@ package com.nodist.ui.blocker
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +28,10 @@ class BlockingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         disableTransitionAnimation()
 
         argsState.value = parseArgs(intent)
@@ -42,9 +47,9 @@ class BlockingActivity : ComponentActivity() {
 
         setContent {
             NodistTheme {
-                BlockScreen(
+                BlockingScreen(
                     args = argsState.value,
-                    onReturnHome = { navigateToHome() }
+                    onReturnHome = ::navigateToHome
                 )
             }
         }
@@ -74,7 +79,7 @@ class BlockingActivity : ComponentActivity() {
     private fun navigateToHome() {
         val homeIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(homeIntent)
         finish()
@@ -99,7 +104,7 @@ class BlockingActivity : ComponentActivity() {
         val reason = runCatching { BlockReason.valueOf(reasonName) }
             .getOrDefault(BlockReason.DAILY_LIMIT)
         val limitMinutes = intent.getIntExtra(EXTRA_LIMIT_MINUTES, -1).takeIf { it > 0 }
-        val unblockMinute = intent.getIntExtra(EXTRA_UNBLOCK_MINUTE_OF_DAY, -1).takeIf { it >= 0 }
+        val unblockMinute = intent.getIntExtra(EXTRA_UNBLOCK_MINUTE, -1).takeIf { it >= 0 }
         return BlockScreenArgs(
             packageName = packageName,
             appName = appName,
@@ -118,7 +123,7 @@ class BlockingActivity : ComponentActivity() {
         const val EXTRA_APP_NAME = "extra_app_name"
         const val EXTRA_BLOCK_REASON = "extra_block_reason"
         const val EXTRA_LIMIT_MINUTES = "extra_limit_minutes"
-        const val EXTRA_UNBLOCK_MINUTE_OF_DAY = "extra_unblock_minute_of_day"
+        const val EXTRA_UNBLOCK_MINUTE = "extra_unblock_minute"
 
         fun createIntent(context: Context, args: BlockScreenArgs): Intent =
             Intent(context, BlockingActivity::class.java).apply {
@@ -132,7 +137,7 @@ class BlockingActivity : ComponentActivity() {
                 putExtra(EXTRA_APP_NAME, args.appName)
                 putExtra(EXTRA_BLOCK_REASON, args.reason.name)
                 putExtra(EXTRA_LIMIT_MINUTES, args.limitMinutes ?: -1)
-                putExtra(EXTRA_UNBLOCK_MINUTE_OF_DAY, args.unblockMinuteOfDay ?: -1)
+                putExtra(EXTRA_UNBLOCK_MINUTE, args.unblockMinuteOfDay ?: -1)
             }
     }
 }

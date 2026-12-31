@@ -13,7 +13,6 @@ import com.nodist.data.system.UsageStatsProvider
 import com.nodist.domain.evaluator.RuleEvaluator
 import com.nodist.domain.model.BlockDecision
 import com.nodist.domain.model.BlockReason
-import com.nodist.domain.model.PermissionStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,29 +23,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZonedDateTime
-
-data class DashboardAppItem(
-    val packageName: String,
-    val appName: String,
-    val usageMinutesToday: Int,
-    val dailyLimitMinutes: Int?,
-    val activeBlockReason: BlockReason?,
-    val blockedUntilMinuteOfDay: Int?
-)
-
-data class DashboardUiState(
-    val isLoading: Boolean = true,
-    val permissionStatus: PermissionStatus = PermissionStatus(),
-    val avoidedAttemptsToday: Int = 0,
-    val totalUsageMinutesToday: Int = 0,
-    val monitoredApps: List<DashboardAppItem> = emptyList()
-) {
-    val isProtectionFullyActive: Boolean
-        get() = permissionStatus.allGranted
-
-    val isEmpty: Boolean
-        get() = !isLoading && monitoredApps.isEmpty()
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
@@ -59,25 +35,42 @@ class DashboardViewModel(
 ) : ViewModel() {
 
     private val currentDate = MutableStateFlow(LocalDate.now())
-    private val permissionStatus = MutableStateFlow(permissionChecker.getCurrentStatus())
+    private val allPermissionsGranted = MutableStateFlow(
+        permissionChecker.getCurrentStatus().allGranted
+    )
     private val usageMinutesByPackage = MutableStateFlow<Map<String, Int>>(emptyMap())
 
-    private val avoidedAttemptsTodayFlow = currentDate.flatMapLatest { date ->
+    private val totalBlockedAttemptsFlow = currentDate.flatMapLatest { date ->
         usageHistoryRepository.observeAvoidedAttemptsForDate(date)
     }
 
+    private val groupedBlockedAttemptsFlow = currentDate.flatMapLatest { date ->
+        usageHistoryRepository.observeAvoidedAttemptsGroupedForDate(date)
+    }
+
     val uiState: StateFlow<DashboardUiState> = combine(
-        permissionStatus,
-        avoidedAttemptsTodayFlow,
+        allPermissionsGranted,
+        totalBlockedAttemptsFlow,
+        groupedBlockedAttemptsFlow,
         monitoredAppRepository.observeEnabledApps(),
         usageMinutesByPackage
-    ) { permissions, avoidedAttempts, enabledApps, usageMap ->
+    ) { permissionsGranted, totalBlocked, blockedByPackage, enabledApps, usageMap ->
         val now = ZonedDateTime.now()
         val currentMinuteOfDay = now.hour * 60 + now.minute
 
-        val items = enabledApps
-            .filter { app -> installedAppsProvider.isAppInstalled(app.packageName) }
-            .map { app ->
+        val items = enabledApps.map { app ->
+            val isInstalled = installedAppsProvider.isAppInstalled(app.packageName)
+            val blockedToday = blockedByPackage[app.packageName] ?: 0
+            if (!isInstalled) {
+                DashboardAppItem(
+                    packageName = app.packageName,
+                    appName = app.appName,
+                    usedMinutesToday = 0,
+                    dailyLimitMinutes = app.dailyLimitMinutes,
+                    blockedAttemptsToday = blockedToday,
+                    status = DashboardAppStatus.UNINSTALLED
+                )
+            } else {
                 val usedToday = usageMap[app.packageName] ?: 0
                 val decision = ruleEvaluator.evaluate(
                     app = app,
@@ -85,22 +78,36 @@ class DashboardViewModel(
                     dayOfWeek = now.dayOfWeek,
                     currentMinuteOfDay = currentMinuteOfDay
                 )
-                val blocked = decision as? BlockDecision.Blocked
+                val (status, unblockMinute) = when (decision) {
+                    is BlockDecision.Allowed -> DashboardAppStatus.ALLOWED to null
+                    is BlockDecision.Blocked -> when (decision.reason) {
+                        BlockReason.DAILY_LIMIT -> DashboardAppStatus.BLOCKED_DAILY_LIMIT to null
+                        BlockReason.SCHEDULE -> {
+                            DashboardAppStatus.BLOCKED_SCHEDULE to decision.unblockMinuteOfDay
+                        }
+                    }
+                }
                 DashboardAppItem(
                     packageName = app.packageName,
                     appName = app.appName,
-                    usageMinutesToday = usedToday,
+                    usedMinutesToday = usedToday,
                     dailyLimitMinutes = app.dailyLimitMinutes,
-                    activeBlockReason = blocked?.reason,
-                    blockedUntilMinuteOfDay = blocked?.unblockMinuteOfDay
+                    blockedAttemptsToday = blockedToday,
+                    status = status,
+                    unblockMinuteOfDay = unblockMinute
                 )
             }
+        }
+
+        val totalUsage = items
+            .filter { it.status != DashboardAppStatus.UNINSTALLED }
+            .sumOf { it.usedMinutesToday }
 
         DashboardUiState(
             isLoading = false,
-            permissionStatus = permissions,
-            avoidedAttemptsToday = avoidedAttempts,
-            totalUsageMinutesToday = items.sumOf { it.usageMinutesToday },
+            allPermissionsGranted = permissionsGranted,
+            totalBlockedAttemptsToday = totalBlocked,
+            totalUsageMinutesToday = totalUsage,
             monitoredApps = items
         )
     }.stateIn(
@@ -108,7 +115,7 @@ class DashboardViewModel(
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = DashboardUiState(
             isLoading = true,
-            permissionStatus = permissionChecker.getCurrentStatus()
+            allPermissionsGranted = permissionChecker.getCurrentStatus().allGranted
         )
     )
 
@@ -118,10 +125,26 @@ class DashboardViewModel(
 
     fun onResumeRefresh() {
         currentDate.value = LocalDate.now()
-        permissionStatus.value = permissionChecker.getCurrentStatus()
+        allPermissionsGranted.value = permissionChecker.getCurrentStatus().allGranted
         viewModelScope.launch {
             val packages = monitoredAppRepository.getEnabledPackageNames().toSet()
             usageMinutesByPackage.value = usageStatsProvider.getTodayUsageMinutesBatch(packages)
+        }
+    }
+
+    fun onDeactivateApp(packageName: String) {
+        viewModelScope.launch {
+            monitoredAppRepository.setMonitoringEnabled(
+                packageName = packageName,
+                appName = "",
+                enabled = false
+            )
+        }
+    }
+
+    fun onRemoveApp(packageName: String) {
+        viewModelScope.launch {
+            monitoredAppRepository.deleteManagedApp(packageName)
         }
     }
 

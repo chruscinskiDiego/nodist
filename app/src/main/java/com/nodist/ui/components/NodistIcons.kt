@@ -323,6 +323,110 @@ object NodistIcons {
         }
     }
 
+    val MoreVert: ImageVector by lazy {
+        icon("MoreVert") {
+            moveTo(12f, 8f)
+            curveToRelative(1.1f, 0f, 2f, -0.9f, 2f, -2f)
+            reflectiveCurveToRelative(-0.9f, -2f, -2f, -2f)
+            reflectiveCurveToRelative(-2f, 0.9f, -2f, 2f)
+            reflectiveCurveToRelative(0.9f, 2f, 2f, 2f)
+            close()
+            moveTo(12f, 10f)
+            curveToRelative(-1.1f, 0f, -2f, 0.9f, -2f, 2f)
+            reflectiveCurveToRelative(0.9f, 2f, 2f, 2f)
+            reflectiveCurveToRelative(2f, -0.9f, 2f, -2f)
+            reflectiveCurveToRelative(-0.9f, -2f, -2f, -2f)
+            close()
+            moveTo(12f, 16f)
+            curveToRelative(-1.1f, 0f, -2f, 0.9f, -2f, 2f)
+            reflectiveCurveToRelative(0.9f, 2f, 2f, 2f)
+            reflectiveCurveToRelative(2f, -0.9f, 2f, -2f)
+            reflectiveCurveToRelative(-0.9f, -2f, -2f, -2f)
+            close()
+        }
+    }
+
+    val AppFallback: ImageVector by lazy {
+        icon("AppFallback") {
+            moveTo(4f, 8f)
+            horizontalLineToRelative(4f)
+            verticalLineTo(4f)
+            horizontalLineTo(4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(10f, 20f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(-4f)
+            horizontalLineToRelative(-4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(4f, 20f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(-4f)
+            horizontalLineTo(4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(4f, 14f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(-4f)
+            horizontalLineTo(4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(10f, 14f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(-4f)
+            horizontalLineToRelative(-4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(16f, 4f)
+            verticalLineToRelative(4f)
+            horizontalLineToRelative(4f)
+            verticalLineTo(4f)
+            horizontalLineToRelative(-4f)
+            close()
+            moveTo(10f, 8f)
+            horizontalLineToRelative(4f)
+            verticalLineTo(4f)
+            horizontalLineToRelative(-4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(16f, 14f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(-4f)
+            horizontalLineToRelative(-4f)
+            verticalLineToRelative(4f)
+            close()
+            moveTo(16f, 20f)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(-4f)
+            horizontalLineToRelative(-4f)
+            verticalLineToRelative(4f)
+            close()
+        }
+    }
+
+    val Warning: ImageVector by lazy {
+        icon("Warning") {
+            moveTo(1f, 21f)
+            horizontalLineToRelative(22f)
+            lineTo(12f, 2f)
+            lineTo(1f, 21f)
+            close()
+            moveTo(13f, 18f)
+            horizontalLineToRelative(-2f)
+            verticalLineToRelative(-2f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(2f)
+            close()
+            moveTo(13f, 14f)
+            horizontalLineToRelative(-2f)
+            verticalLineToRelative(-4f)
+            horizontalLineToRelative(2f)
+            verticalLineToRelative(4f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
         block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit

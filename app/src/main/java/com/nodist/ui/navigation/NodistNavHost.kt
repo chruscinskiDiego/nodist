@@ -23,20 +23,11 @@ import com.nodist.ui.dashboard.DashboardScreen
 import com.nodist.ui.dashboard.DashboardViewModel
 import com.nodist.ui.onboarding.OnboardingScreen
 import com.nodist.ui.onboarding.OnboardingViewModel
-import com.nodist.ui.rules.AppRuleConfigScreen
-import com.nodist.ui.rules.AppRuleConfigViewModel
-
-object NodistRoutes {
-    const val ONBOARDING = "onboarding"
-    const val DASHBOARD = "dashboard"
-    const val APP_SELECTION = "app_selection"
-    const val APP_RULES_PATTERN = "app_rules/{packageName}"
-
-    fun appRules(packageName: String): String = "app_rules/${Uri.encode(packageName)}"
-}
+import com.nodist.ui.rules.AppRulesScreen
+import com.nodist.ui.rules.AppRulesViewModel
 
 @Composable
-fun NodistNavGraph(
+fun NodistNavHost(
     container: AppContainer
 ) {
     val context = LocalContext.current
@@ -63,13 +54,20 @@ fun NodistNavGraph(
                 uiState = uiState,
                 onRefreshPermissions = viewModel::onRefreshPermissions,
                 onRequestAccessibility = {
-                    context.launchSettingsSafely(container.permissionChecker.createAccessibilitySettingsIntent())
+                    viewModel.onAccessibilitySettingsOpened()
+                    context.launchSettingsSafely(
+                        container.permissionChecker.createAccessibilitySettingsIntent()
+                    )
                 },
                 onRequestUsageAccess = {
-                    context.launchSettingsSafely(container.permissionChecker.createUsageAccessSettingsIntent())
+                    context.launchSettingsSafely(
+                        container.permissionChecker.createUsageAccessSettingsIntent()
+                    )
                 },
                 onRequestOverlay = {
-                    context.launchSettingsSafely(container.permissionChecker.createOverlaySettingsIntent())
+                    context.launchSettingsSafely(
+                        container.permissionChecker.createOverlaySettingsIntent()
+                    )
                 },
                 onContinueToDashboard = {
                     navController.navigate(NodistRoutes.DASHBOARD) {
@@ -97,18 +95,22 @@ fun NodistNavGraph(
                 uiState = uiState,
                 onResumeRefresh = viewModel::onResumeRefresh,
                 onOpenPermissionFix = {
-                    navController.navigate(NodistRoutes.ONBOARDING)
+                    navController.navigate(NodistRoutes.ONBOARDING) {
+                        launchSingleTop = true
+                    }
                 },
                 onOpenAppSelection = {
-                    navController.navigate(NodistRoutes.APP_SELECTION)
+                    navController.navigate(NodistRoutes.APPS)
                 },
-                onAppClick = { pkg ->
-                    navController.navigate(NodistRoutes.appRules(pkg))
-                }
+                onAppClick = { packageName ->
+                    navController.navigate(NodistRoutes.rules(packageName))
+                },
+                onDeactivateApp = viewModel::onDeactivateApp,
+                onRemoveApp = viewModel::onRemoveApp
             )
         }
 
-        composable(NodistRoutes.APP_SELECTION) {
+        composable(NodistRoutes.APPS) {
             val viewModel: AppSelectionViewModel = viewModel(
                 factory = AppSelectionViewModel.factory(
                     installedAppsProvider = container.installedAppsProvider,
@@ -121,33 +123,61 @@ fun NodistNavGraph(
                 uiState = uiState,
                 onBackClick = { navController.popBackStack() },
                 onSearchQueryChange = viewModel::onSearchQueryChange,
-                onToggleAppMonitoring = viewModel::onToggleAppMonitoring
+                onToggleAppMonitoring = viewModel::onToggleAppMonitoring,
+                onMonitoredAppClick = { packageName ->
+                    navController.navigate(NodistRoutes.rules(packageName))
+                }
             )
         }
 
         composable(
-            route = NodistRoutes.APP_RULES_PATTERN,
-            arguments = listOf(navArgument("packageName") { type = NavType.StringType })
+            route = NodistRoutes.RULES_PATTERN,
+            arguments = listOf(
+                navArgument(NodistRoutes.ARG_PACKAGE_NAME) { type = NavType.StringType }
+            )
         ) { backStackEntry ->
-            val encodedPkg = backStackEntry.arguments?.getString("packageName").orEmpty()
+            val encodedPkg = backStackEntry.arguments
+                ?.getString(NodistRoutes.ARG_PACKAGE_NAME)
+                .orEmpty()
             val packageName = Uri.decode(encodedPkg)
-            val viewModel: AppRuleConfigViewModel = viewModel(
-                factory = AppRuleConfigViewModel.factory(
+            val viewModel: AppRulesViewModel = viewModel(
+                factory = AppRulesViewModel.factory(
                     packageName = packageName,
-                    monitoredAppRepository = container.monitoredAppRepository
+                    monitoredAppRepository = container.monitoredAppRepository,
+                    usageStatsProvider = container.usageStatsProvider,
+                    installedAppsProvider = container.installedAppsProvider
                 )
             )
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-            AppRuleConfigScreen(
+            AppRulesScreen(
                 uiState = uiState,
                 onBackClick = { navController.popBackStack() },
-                onSetDailyLimit = viewModel::onSetDailyLimit,
-                onAddSchedule = viewModel::onAddSchedule,
-                onUpdateSchedule = viewModel::onUpdateSchedule,
+                onLimitToggleChanged = viewModel::onLimitToggleChanged,
+                onDraftDailyLimitChanged = viewModel::onDraftDailyLimitChanged,
+                onSaveDailyLimit = viewModel::onSaveDailyLimit,
+                onDiscardLimitChanges = viewModel::onDiscardLimitChanges,
+                onOpenNewSchedule = viewModel::onOpenNewSchedule,
+                onOpenEditSchedule = viewModel::onOpenEditSchedule,
+                onDismissScheduleEditor = viewModel::onDismissScheduleEditor,
+                onEditorStartMinuteChanged = viewModel::onEditorStartMinuteChanged,
+                onEditorEndMinuteChanged = viewModel::onEditorEndMinuteChanged,
+                onEditorToggleDayBit = viewModel::onEditorToggleDayBit,
+                onEditorSelectDaysPreset = viewModel::onEditorSetDaysMask,
+                onSaveSchedule = viewModel::onSaveSchedule,
                 onToggleSchedule = viewModel::onToggleSchedule,
                 onDeleteSchedule = viewModel::onDeleteSchedule,
-                onClearValidationError = viewModel::clearValidationError
+                onDeactivateMonitoring = {
+                    viewModel.onDeactivateMonitoring {
+                        navController.popBackStack(NodistRoutes.DASHBOARD, inclusive = false)
+                    }
+                },
+                onDeleteAppAndHistory = {
+                    viewModel.onDeleteAppAndHistory {
+                        navController.popBackStack(NodistRoutes.DASHBOARD, inclusive = false)
+                    }
+                },
+                onConsumeUserMessage = viewModel::onConsumeUserMessage
             )
         }
     }

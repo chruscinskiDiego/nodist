@@ -1,7 +1,7 @@
 package com.nodist.ui.dashboard
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,51 +14,63 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.nodist.domain.model.BlockReason
-import com.nodist.ui.components.InstalledAppIcon
+import com.nodist.R
+import com.nodist.ui.components.AppIcon
 import com.nodist.ui.components.NodistIcons
-import com.nodist.ui.theme.DarkErrorContainer
-import com.nodist.ui.theme.DarkOnErrorContainer
-import com.nodist.ui.theme.DarkOnPrimaryContainer
-import com.nodist.ui.theme.DarkOnSecondaryContainer
-import com.nodist.ui.theme.DarkOnSurface
-import com.nodist.ui.theme.DarkOnSurfaceVariant
-import com.nodist.ui.theme.DarkOutlineVariant
-import com.nodist.ui.theme.DarkPrimary
-import com.nodist.ui.theme.DarkPrimaryContainer
-import com.nodist.ui.theme.DarkSecondaryContainer
-import com.nodist.ui.theme.DarkSurface
-import com.nodist.ui.theme.DarkSurfaceContainer
-import com.nodist.ui.theme.DarkSurfaceContainerHighest
-import com.nodist.ui.theme.DarkSurfaceContainerLow
-import com.nodist.ui.theme.NodistMonoStyle
-import com.nodist.ui.theme.OnSuccessContainer
-import com.nodist.ui.theme.PadlockRed
-import com.nodist.ui.theme.SuccessContainer
+import com.nodist.ui.components.PermissionBanner
+import com.nodist.ui.components.StatusBadge
+import com.nodist.ui.components.StatusBadgeTone
+import com.nodist.ui.theme.NodistBackground
+import com.nodist.ui.theme.NodistNavyAccent
+import com.nodist.ui.theme.NodistNavyDeep
+import com.nodist.ui.theme.NodistOutline
+import com.nodist.ui.theme.NodistRedLock
+import com.nodist.ui.theme.NodistRedText
+import com.nodist.ui.theme.NodistShapes
+import com.nodist.ui.theme.NodistSilver
+import com.nodist.ui.theme.NodistSpacing
+import com.nodist.ui.theme.NodistSurface
+import com.nodist.ui.theme.NodistSurfaceVariant
+import com.nodist.ui.theme.NodistTextPrimary
+import com.nodist.ui.theme.NodistTheme
+import com.nodist.ui.util.TimeFormatters
 
 @Composable
 fun DashboardScreen(
@@ -67,284 +79,260 @@ fun DashboardScreen(
     onOpenPermissionFix: () -> Unit,
     onOpenAppSelection: () -> Unit,
     onAppClick: (String) -> Unit,
+    onDeactivateApp: (String) -> Unit,
+    onRemoveApp: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         onResumeRefresh()
     }
 
+    var uninstalledDialogApp by remember { mutableStateOf<DashboardAppItem?>(null) }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
-        containerColor = DarkSurface,
+        containerColor = NodistBackground,
         topBar = {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Nodist",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = DarkOnSurface
-                    )
+            Surface(color = NodistSurface) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = NodistSpacing.md, vertical = NodistSpacing.cardGap),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = NodistTextPrimary
+                        )
 
-                    ProtectionStatusChip(
-                        isFullyActive = uiState.isProtectionFullyActive,
-                        onClick = if (uiState.isProtectionFullyActive) null else onOpenPermissionFix
-                    )
+                        if (uiState.allPermissionsGranted) {
+                            StatusBadge(
+                                text = stringResource(R.string.dashboard_status_active),
+                                tone = StatusBadgeTone.ACTIVE_NAVY,
+                                showDot = true
+                            )
+                        } else {
+                            StatusBadge(
+                                text = stringResource(R.string.dashboard_status_attention),
+                                tone = StatusBadgeTone.ALERT_RED,
+                                showDot = true,
+                                onClick = onOpenPermissionFix
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = NodistOutline.copy(alpha = 0.6f))
                 }
-                HorizontalDivider(color = DarkOutlineVariant.copy(alpha = 0.4f))
             }
         },
         floatingActionButton = {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, DarkOutlineVariant),
-                color = DarkPrimaryContainer
+            FloatingActionButton(
+                onClick = onOpenAppSelection,
+                shape = CircleShape,
+                containerColor = NodistNavyDeep,
+                contentColor = NodistTextPrimary
             ) {
-                ExtendedFloatingActionButton(
-                    onClick = onOpenAppSelection,
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = DarkPrimaryContainer,
-                    contentColor = DarkOnPrimaryContainer,
-                    icon = {
-                        Icon(
-                            imageVector = NodistIcons.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = "Gerenciar apps",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                Icon(
+                    imageVector = NodistIcons.Add,
+                    contentDescription = stringResource(R.string.dashboard_fab_manage_apps)
                 )
             }
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            if (!uiState.isProtectionFullyActive) {
-                item(key = "permission_warning") {
-                    IncompleteProtectionBanner(onFixClick = onOpenPermissionFix)
-                }
-            }
-
-            // Metrics Grid
-            item(key = "metrics_grid") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    MetricCard(
-                        title = "Tentativas evitadas hoje",
-                        value = uiState.avoidedAttemptsToday.toString(),
-                        icon = NodistIcons.Block,
-                        iconTint = DarkPrimary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
-
-                    MetricCard(
-                        title = "Tempo total hoje",
-                        value = formatMinutesCompact(uiState.totalUsageMinutesToday),
-                        icon = NodistIcons.Schedule,
-                        iconTint = DarkOnSurfaceVariant,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
-                }
-            }
-
-            // Section Header
-            item(key = "apps_header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Apps monitorados",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = DarkOnSurface
-                    )
-                    val count = uiState.monitoredApps.size
-                    Text(
-                        text = if (count == 1) "1 ativo" else "$count ativos",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = DarkOnSurfaceVariant
-                    )
-                }
-            }
-
-            if (uiState.isEmpty) {
-                item(key = "empty_state") {
-                    EmptyMonitoredAppsCard(onOpenAppSelection = onOpenAppSelection)
-                }
-            } else {
-                items(
-                    items = uiState.monitoredApps,
-                    key = { it.packageName }
-                ) { item ->
-                    MonitoredAppCard(
-                        item = item,
-                        onClick = { onAppClick(item.packageName) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProtectionStatusChip(
-    isFullyActive: Boolean,
-    onClick: (() -> Unit)?
-) {
-    val bgColor = if (isFullyActive) SuccessContainer else DarkErrorContainer
-    val textColor = if (isFullyActive) OnSuccessContainer else DarkOnErrorContainer
-    val label = if (isFullyActive) "Proteção Ativa" else "Atenção necessária"
-
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = bgColor,
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = NodistIcons.Shield,
-                contentDescription = null,
-                tint = textColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = textColor
-            )
-        }
-    }
-}
-
-@Composable
-private fun IncompleteProtectionBanner(
-    onFixClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceContainer,
-        border = BorderStroke(1.dp, PadlockRed.copy(alpha = 0.5f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
+        if (uiState.isLoading) {
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "Proteção incompleta",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = DarkOnSurface
-                )
-                Text(
-                    text = "Alguma permissão obrigatória está desativada. Reative para manter os bloqueios funcionando.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = DarkOnSurfaceVariant
-                )
+                CircularProgressIndicator(color = NodistNavyAccent)
             }
-            Button(
-                onClick = onFixClick,
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DarkPrimaryContainer,
-                    contentColor = DarkOnPrimaryContainer
-                )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = NodistSpacing.md),
+                contentPadding = PaddingValues(top = NodistSpacing.md, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(NodistSpacing.md)
             ) {
-                Text(
-                    text = "Reativar",
-                    style = MaterialTheme.typography.labelLarge
-                )
+                if (!uiState.allPermissionsGranted) {
+                    item(key = "permission_banner") {
+                        PermissionBanner(onClick = onOpenPermissionFix)
+                    }
+                }
+
+                item(key = "metrics_row") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap)
+                    ) {
+                        MetricCard(
+                            value = uiState.totalBlockedAttemptsToday.toString(),
+                            label = stringResource(R.string.dashboard_metric_avoided_label),
+                            useDisplayStyle = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        MetricCard(
+                            value = TimeFormatters.formatMinutesDuration(uiState.totalUsageMinutesToday),
+                            label = stringResource(R.string.dashboard_metric_usage_label),
+                            useDisplayStyle = false,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                }
+
+                item(key = "apps_section_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = NodistSpacing.xs),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_section_apps),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NodistTextPrimary
+                        )
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.dashboard_active_count,
+                                uiState.activeAppsCount,
+                                uiState.activeAppsCount
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NodistSilver
+                        )
+                    }
+                }
+
+                if (uiState.isEmpty) {
+                    item(key = "empty_state") {
+                        DashboardEmptyStateCard(onSelectAppsClick = onOpenAppSelection)
+                    }
+                } else {
+                    items(
+                        items = uiState.monitoredApps,
+                        key = { it.packageName }
+                    ) { item ->
+                        MonitoredAppCard(
+                            item = item,
+                            onClick = {
+                                if (item.status == DashboardAppStatus.UNINSTALLED) {
+                                    uninstalledDialogApp = item
+                                } else {
+                                    onAppClick(item.packageName)
+                                }
+                            },
+                            onRemoveUninstalledClick = { uninstalledDialogApp = item }
+                        )
+                    }
+                }
             }
         }
+    }
+
+    val pendingUninstalled = uninstalledDialogApp
+    if (pendingUninstalled != null) {
+        AlertDialog(
+            onDismissRequest = { uninstalledDialogApp = null },
+            containerColor = NodistSurface,
+            titleContentColor = NodistTextPrimary,
+            textContentColor = NodistSilver,
+            title = {
+                Text(
+                    text = stringResource(R.string.dashboard_uninstalled_dialog_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.dashboard_uninstalled_dialog_body,
+                        pendingUninstalled.appName
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        onDeactivateApp(pendingUninstalled.packageName)
+                        uninstalledDialogApp = null
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_deactivate),
+                        color = NodistNavyAccent
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemoveApp(pendingUninstalled.packageName)
+                        uninstalledDialogApp = null
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_remove),
+                        color = NodistRedText
+                    )
+                }
+            }
+        )
     }
 }
 
 @Composable
 private fun MetricCard(
-    title: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: androidx.compose.ui.graphics.Color,
+    label: String,
+    useDisplayStyle: Boolean,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceContainerLow,
-        border = BorderStroke(1.dp, DarkOutlineVariant)
+        modifier = modifier.heightIn(min = 108.dp),
+        shape = NodistShapes.large,
+        color = NodistSurface,
+        border = BorderStroke(1.dp, NodistOutline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(NodistSpacing.md),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = DarkOnSurfaceVariant,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 6.dp)
-                )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.displayMedium,
-                color = DarkOnSurface
+                style = if (useDisplayStyle) {
+                    MaterialTheme.typography.displayMedium
+                } else {
+                    MaterialTheme.typography.titleLarge
+                },
+                color = NodistTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(NodistSpacing.sm))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = NodistSilver
             )
         }
     }
@@ -353,21 +341,22 @@ private fun MetricCard(
 @Composable
 private fun MonitoredAppCard(
     item: DashboardAppItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRemoveUninstalledClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceContainer,
-        border = BorderStroke(1.dp, DarkOutlineVariant)
+        shape = NodistShapes.large,
+        color = NodistSurface,
+        border = BorderStroke(1.dp, NodistOutline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(NodistSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -377,140 +366,191 @@ private fun MonitoredAppCard(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(end = NodistSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    InstalledAppIcon(
+                    AppIcon(
                         packageName = item.packageName,
-                        appName = item.appName,
-                        size = 40.dp,
-                        cornerRadius = 12.dp
+                        contentDescription = item.appName,
+                        size = 44.dp
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.appName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = DarkOnSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        val subtitle = if (item.dailyLimitMinutes != null) {
-                            "${item.usageMinutesToday}m / ${item.dailyLimitMinutes}m"
-                        } else {
-                            "${item.usageMinutesToday}m hoje · Sem limite diário"
-                        }
-                        Text(
-                            text = subtitle,
-                            style = NodistMonoStyle,
-                            color = DarkOnSurfaceVariant,
-                            maxLines = 2
-                        )
-                    }
+                    Text(
+                        text = item.appName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = NodistTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
-                StatusBadge(reason = item.activeBlockReason)
+                DashboardStatusBadge(status = item.status)
             }
 
-            // Progress bar rendered ONLY when a daily limit is configured (RF-06)
-            val dailyLimit = item.dailyLimitMinutes
-            if (dailyLimit != null && dailyLimit > 0) {
-                val progress = (item.usageMinutesToday.toFloat() / dailyLimit.toFloat()).coerceIn(0f, 1f)
-                val barColor = if (
-                    item.activeBlockReason == BlockReason.DAILY_LIMIT ||
-                    item.usageMinutesToday >= dailyLimit
+            if (item.status == DashboardAppStatus.UNINSTALLED) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    PadlockRed
-                } else {
-                    DarkPrimary
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(DarkSurfaceContainerHighest)
-                ) {
-                    if (progress > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(progress)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(barColor)
+                    TextButton(
+                        onClick = onRemoveUninstalledClick,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_remove),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NodistRedText
                         )
                     }
                 }
+            } else {
+                val limit = item.dailyLimitMinutes
+                if (limit != null && limit > 0) {
+                    val isLimitReached = item.usedMinutesToday >= limit ||
+                        item.status == DashboardAppStatus.BLOCKED_DAILY_LIMIT
+                    val remaining = (limit - item.usedMinutesToday).coerceAtLeast(0)
+                    val targetProgress = (item.usedMinutesToday.toFloat() / limit.toFloat())
+                        .coerceIn(0f, 1f)
+                    val animatedProgress by animateFloatAsState(
+                        targetValue = targetProgress,
+                        label = "daily_limit_progress"
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(NodistSpacing.sm)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = TimeFormatters.formatShortUsageRatio(
+                                    usedMinutes = item.usedMinutesToday,
+                                    limitMinutes = limit
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NodistTextPrimary
+                            )
+                            Text(
+                                text = if (isLimitReached) {
+                                    stringResource(R.string.dashboard_limit_reached)
+                                } else {
+                                    stringResource(
+                                        R.string.dashboard_remaining_format,
+                                        TimeFormatters.formatMinutesDuration(remaining)
+                                    )
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isLimitReached) NodistRedText else NodistSilver
+                            )
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = if (isLimitReached) NodistRedLock else NodistNavyAccent,
+                            trackColor = NodistSurfaceVariant,
+                            strokeCap = StrokeCap.Round,
+                            drawStopIndicator = {}
+                        )
+                    }
+                } else {
+                    // RF-06: apps sem limite diário NÃO exibem barra de porcentagem
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.dashboard_usage_today_format,
+                                TimeFormatters.formatMinutesDuration(item.usedMinutesToday)
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NodistTextPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.dashboard_no_daily_limit),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NodistSilver
+                        )
+                    }
+                }
+            }
+
+            if (item.blockedAttemptsToday > 0) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.dashboard_avoided_attempts_today,
+                        item.blockedAttemptsToday,
+                        item.blockedAttemptsToday
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NodistSilver
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StatusBadge(reason: BlockReason?) {
-    val (bg, fg, label) = when (reason) {
-        BlockReason.DAILY_LIMIT -> Triple(DarkErrorContainer, DarkOnErrorContainer, "Bloqueado")
-        BlockReason.SCHEDULE -> Triple(
-            DarkSecondaryContainer,
-            DarkOnSecondaryContainer,
-            "Horário bloqueado"
-        )
-
-        null -> Triple(SuccessContainer, OnSuccessContainer, "Liberado")
+private fun DashboardStatusBadge(status: DashboardAppStatus) {
+    val (labelRes, tone) = when (status) {
+        DashboardAppStatus.ALLOWED -> R.string.dashboard_badge_allowed to StatusBadgeTone.ACTIVE_NAVY
+        DashboardAppStatus.BLOCKED_DAILY_LIMIT -> R.string.dashboard_badge_blocked to StatusBadgeTone.ALERT_RED
+        DashboardAppStatus.BLOCKED_SCHEDULE -> R.string.dashboard_badge_schedule to StatusBadgeTone.ALERT_RED
+        DashboardAppStatus.UNINSTALLED -> R.string.dashboard_badge_uninstalled to StatusBadgeTone.NEUTRAL
     }
-
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(bg)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = fg
-        )
-    }
+    StatusBadge(text = stringResource(labelRes), tone = tone)
 }
 
 @Composable
-private fun EmptyMonitoredAppsCard(
-    onOpenAppSelection: () -> Unit
+private fun DashboardEmptyStateCard(
+    onSelectAppsClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceContainerLow,
-        border = BorderStroke(1.dp, DarkOutlineVariant)
+        shape = NodistShapes.large,
+        color = NodistSurface,
+        border = BorderStroke(1.dp, NodistOutline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(NodistSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap)
         ) {
-            Text(
-                text = "Nenhum aplicativo monitorado",
-                style = MaterialTheme.typography.titleMedium,
-                color = DarkOnSurface
+            Icon(
+                imageVector = NodistIcons.Shield,
+                contentDescription = null,
+                tint = NodistNavyAccent,
+                modifier = Modifier.size(36.dp)
             )
             Text(
-                text = "Escolha os aplicativos que geram distração para definir limites diários ou horários de bloqueio.",
+                text = stringResource(R.string.dashboard_empty_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = NodistTextPrimary,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.dashboard_empty_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = DarkOnSurfaceVariant
+                color = NodistSilver,
+                textAlign = TextAlign.Center
             )
             Button(
-                onClick = onOpenAppSelection,
-                shape = RoundedCornerShape(12.dp),
+                onClick = onSelectAppsClick,
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = NodistShapes.medium,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = DarkPrimaryContainer,
-                    contentColor = DarkOnPrimaryContainer
+                    containerColor = NodistNavyDeep,
+                    contentColor = NodistTextPrimary
                 )
             ) {
                 Text(
-                    text = "Escolher aplicativos",
+                    text = stringResource(R.string.dashboard_empty_cta),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -518,9 +558,119 @@ private fun EmptyMonitoredAppsCard(
     }
 }
 
-private fun formatMinutesCompact(totalMinutes: Int): String {
-    if (totalMinutes < 60) return "$totalMinutes min"
-    val hours = totalMinutes / 60
-    val mins = totalMinutes % 60
-    return if (mins == 0) "${hours}h" else "${hours}h ${mins}m"
+@Preview(showBackground = true, backgroundColor = 0xFF121214)
+@Composable
+private fun DashboardPopulatedPreview() {
+    NodistTheme {
+        DashboardScreen(
+            uiState = DashboardUiState(
+                isLoading = false,
+                allPermissionsGranted = true,
+                totalBlockedAttemptsToday = 7,
+                totalUsageMinutesToday = 75,
+                monitoredApps = listOf(
+                    DashboardAppItem(
+                        packageName = "com.instagram.android",
+                        appName = "Instagram",
+                        usedMinutesToday = 12,
+                        dailyLimitMinutes = 45,
+                        blockedAttemptsToday = 0,
+                        status = DashboardAppStatus.ALLOWED
+                    ),
+                    DashboardAppItem(
+                        packageName = "com.zhiliaoapp.musically",
+                        appName = "TikTok",
+                        usedMinutesToday = 30,
+                        dailyLimitMinutes = 30,
+                        blockedAttemptsToday = 4,
+                        status = DashboardAppStatus.BLOCKED_DAILY_LIMIT
+                    ),
+                    DashboardAppItem(
+                        packageName = "com.twitter.android",
+                        appName = "X",
+                        usedMinutesToday = 21,
+                        dailyLimitMinutes = 60,
+                        blockedAttemptsToday = 3,
+                        status = DashboardAppStatus.BLOCKED_SCHEDULE,
+                        unblockMinuteOfDay = 1080
+                    ),
+                    DashboardAppItem(
+                        packageName = "com.google.android.youtube",
+                        appName = "YouTube",
+                        usedMinutesToday = 12,
+                        dailyLimitMinutes = null,
+                        blockedAttemptsToday = 0,
+                        status = DashboardAppStatus.ALLOWED
+                    ),
+                    DashboardAppItem(
+                        packageName = "com.removed.app",
+                        appName = "App Antigo",
+                        usedMinutesToday = 0,
+                        dailyLimitMinutes = 20,
+                        blockedAttemptsToday = 0,
+                        status = DashboardAppStatus.UNINSTALLED
+                    )
+                )
+            ),
+            onResumeRefresh = {},
+            onOpenPermissionFix = {},
+            onOpenAppSelection = {},
+            onAppClick = {},
+            onDeactivateApp = {},
+            onRemoveApp = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121214)
+@Composable
+private fun DashboardEmptyPreview() {
+    NodistTheme {
+        DashboardScreen(
+            uiState = DashboardUiState(
+                isLoading = false,
+                allPermissionsGranted = true,
+                totalBlockedAttemptsToday = 0,
+                totalUsageMinutesToday = 0,
+                monitoredApps = emptyList()
+            ),
+            onResumeRefresh = {},
+            onOpenPermissionFix = {},
+            onOpenAppSelection = {},
+            onAppClick = {},
+            onDeactivateApp = {},
+            onRemoveApp = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121214)
+@Composable
+private fun DashboardPermissionBannerPreview() {
+    NodistTheme {
+        DashboardScreen(
+            uiState = DashboardUiState(
+                isLoading = false,
+                allPermissionsGranted = false,
+                totalBlockedAttemptsToday = 2,
+                totalUsageMinutesToday = 18,
+                monitoredApps = listOf(
+                    DashboardAppItem(
+                        packageName = "com.instagram.android",
+                        appName = "Instagram",
+                        usedMinutesToday = 18,
+                        dailyLimitMinutes = 30,
+                        blockedAttemptsToday = 2,
+                        status = DashboardAppStatus.ALLOWED
+                    )
+                )
+            ),
+            onResumeRefresh = {},
+            onOpenPermissionFix = {},
+            onOpenAppSelection = {},
+            onAppClick = {},
+            onDeactivateApp = {},
+            onRemoveApp = {}
+        )
+    }
 }

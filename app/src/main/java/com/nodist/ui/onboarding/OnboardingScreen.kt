@@ -3,6 +3,7 @@ package com.nodist.ui.onboarding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +13,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,26 +31,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nodist.R
 import com.nodist.ui.components.NodistIcons
-import com.nodist.ui.theme.DarkErrorContainer
-import com.nodist.ui.theme.DarkOnErrorContainer
-import com.nodist.ui.theme.DarkOnPrimaryContainer
-import com.nodist.ui.theme.DarkOnSurface
-import com.nodist.ui.theme.DarkOnSurfaceVariant
-import com.nodist.ui.theme.DarkOutlineVariant
-import com.nodist.ui.theme.DarkPrimaryContainer
-import com.nodist.ui.theme.DarkSurface
-import com.nodist.ui.theme.DarkSurfaceContainer
-import com.nodist.ui.theme.DarkSurfaceContainerLow
-import com.nodist.ui.theme.OnSuccessContainer
-import com.nodist.ui.theme.PadlockRed
-import com.nodist.ui.theme.SuccessContainer
+import com.nodist.ui.components.StatusBadge
+import com.nodist.ui.components.StatusBadgeTone
+import com.nodist.ui.theme.NodistBackground
+import com.nodist.ui.theme.NodistNavyDeep
+import com.nodist.ui.theme.NodistNavyOnContainer
+import com.nodist.ui.theme.NodistOutline
+import com.nodist.ui.theme.NodistRedContainer
+import com.nodist.ui.theme.NodistRedLock
+import com.nodist.ui.theme.NodistRedText
+import com.nodist.ui.theme.NodistShapes
+import com.nodist.ui.theme.NodistSilver
+import com.nodist.ui.theme.NodistSpacing
+import com.nodist.ui.theme.NodistSurface
+import com.nodist.ui.theme.NodistTextPrimary
+import com.nodist.ui.theme.NodistTheme
 
 @Composable
 fun OnboardingScreen(
@@ -67,113 +73,104 @@ fun OnboardingScreen(
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = DarkSurface
+        color = NodistBackground
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 24.dp),
+                .padding(horizontal = NodistSpacing.md, vertical = NodistSpacing.lg),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(NodistSpacing.lg)
             ) {
-                // Header with Nodist Logo
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(top = NodistSpacing.sm),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap)
                 ) {
-                    Surface(
-                        modifier = Modifier.size(96.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        color = DarkSurfaceContainerLow,
-                        border = BorderStroke(1.dp, DarkOutlineVariant.copy(alpha = 0.6f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.nodist_logo),
-                                contentDescription = "Logo Nodist",
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.nodist_logo),
+                        contentDescription = stringResource(R.string.cd_nodist_logo),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(88.dp)
+                    )
 
                     Text(
-                        text = "Configure a proteção do Nodist",
+                        text = stringResource(R.string.onboarding_title),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = DarkOnSurface,
+                        color = NodistTextPrimary,
                         textAlign = TextAlign.Center
                     )
 
                     Text(
-                        text = "O Nodist funciona 100% offline e precisa de 3 permissões nativas do Android para proteger seu foco.",
+                        text = stringResource(R.string.onboarding_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = DarkOnSurfaceVariant,
+                        color = NodistSilver,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = NodistSpacing.sm)
                     )
                 }
 
-                // 3-Step Permissions Checklist
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PermissionCard(
+                Column(verticalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap)) {
+                    PermissionChecklistCard(
                         icon = NodistIcons.AccessibilityNew,
-                        title = "Serviço de Acessibilidade",
-                        description = "Detecta a abertura dos apps monitorados sem gastar bateria.",
-                        isGranted = uiState.permissionStatus.accessibilityEnabled,
-                        onGrantClick = onRequestAccessibility
+                        title = stringResource(R.string.onboarding_perm_accessibility_title),
+                        description = stringResource(R.string.onboarding_perm_accessibility_desc),
+                        isGranted = uiState.accessibilityGranted,
+                        hint = if (uiState.showRestrictedSettingsHint) {
+                            stringResource(R.string.onboarding_perm_accessibility_restricted_hint)
+                        } else {
+                            null
+                        },
+                        onEnableClick = onRequestAccessibility
                     )
 
-                    PermissionCard(
+                    PermissionChecklistCard(
                         icon = NodistIcons.QueryStats,
-                        title = "Acesso ao Uso",
-                        description = "Consulta o tempo diário gasto em cada aplicativo.",
-                        isGranted = uiState.permissionStatus.usageStatsEnabled,
-                        onGrantClick = onRequestUsageAccess
+                        title = stringResource(R.string.onboarding_perm_usage_title),
+                        description = stringResource(R.string.onboarding_perm_usage_desc),
+                        isGranted = uiState.usageStatsGranted,
+                        hint = null,
+                        onEnableClick = onRequestUsageAccess
                     )
 
-                    PermissionCard(
+                    PermissionChecklistCard(
                         icon = NodistIcons.Layers,
-                        title = "Sobreposição sobre outros apps",
-                        description = "Exibe a tela de bloqueio imediatamente.",
-                        isGranted = uiState.permissionStatus.overlayEnabled,
-                        onGrantClick = onRequestOverlay
+                        title = stringResource(R.string.onboarding_perm_overlay_title),
+                        description = stringResource(R.string.onboarding_perm_overlay_desc),
+                        isGranted = uiState.overlayGranted,
+                        hint = null,
+                        onEnableClick = onRequestOverlay
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(NodistSpacing.md))
 
-            // Primary Footer Action
             Button(
                 onClick = onContinueToDashboard,
-                enabled = uiState.canCompleteOnboarding,
+                enabled = uiState.allGranted,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .heightIn(min = 52.dp),
+                shape = NodistShapes.medium,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = DarkPrimaryContainer,
-                    contentColor = DarkOnPrimaryContainer,
-                    disabledContainerColor = DarkPrimaryContainer.copy(alpha = 0.4f),
-                    disabledContentColor = DarkOnPrimaryContainer.copy(alpha = 0.4f)
+                    containerColor = NodistNavyDeep,
+                    contentColor = NodistTextPrimary,
+                    disabledContainerColor = NodistNavyDeep.copy(alpha = 0.4f),
+                    disabledContentColor = NodistTextPrimary.copy(alpha = 0.45f)
                 )
             ) {
                 Text(
-                    text = "Continuar para o Nodist",
+                    text = stringResource(R.string.onboarding_action_continue),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -182,29 +179,37 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun PermissionCard(
+private fun PermissionChecklistCard(
     icon: ImageVector,
     title: String,
     description: String,
     isGranted: Boolean,
-    onGrantClick: () -> Unit
+    hint: String?,
+    onEnableClick: () -> Unit
 ) {
-    val borderColor = if (isGranted) DarkOutlineVariant else PadlockRed.copy(alpha = 0.5f)
-    val iconContainerColor = if (isGranted) SuccessContainer else DarkErrorContainer
-    val iconContentColor = if (isGranted) OnSuccessContainer else DarkOnErrorContainer
-    val badgeText = if (isGranted) "Concedida" else "Pendente"
+    val borderColor = if (isGranted) NodistOutline else NodistRedLock.copy(alpha = 0.5f)
+    val iconContainer = if (isGranted) NodistNavyDeep else NodistRedContainer
+    val iconTint = if (isGranted) NodistNavyOnContainer else NodistRedText
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = DarkSurfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (!isGranted) {
+                    Modifier.clickable(onClick = onEnableClick)
+                } else {
+                    Modifier
+                }
+            ),
+        shape = NodistShapes.large,
+        color = NodistSurface,
         border = BorderStroke(1.dp, borderColor)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(NodistSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -212,55 +217,64 @@ private fun PermissionCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = NodistSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(NodistSpacing.cardGap),
                     verticalAlignment = Alignment.Top
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(iconContainerColor),
+                            .size(40.dp)
+                            .clip(NodistShapes.medium)
+                            .background(iconContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = iconContentColor,
+                            tint = iconTint,
                             modifier = Modifier.size(20.dp)
                         )
                     }
 
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(NodistSpacing.xs)
                     ) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleMedium,
-                            color = DarkOnSurface
+                            color = NodistTextPrimary
                         )
                         Text(
                             text = description,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = DarkOnSurfaceVariant
+                            color = NodistSilver
                         )
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .padding(start = 10.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(iconContainerColor)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = badgeText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = iconContentColor
+                if (isGranted) {
+                    StatusBadge(
+                        text = stringResource(R.string.onboarding_badge_granted),
+                        tone = StatusBadgeTone.ACTIVE_NAVY,
+                        leadingIcon = NodistIcons.Check
+                    )
+                } else {
+                    StatusBadge(
+                        text = stringResource(R.string.onboarding_badge_pending),
+                        tone = StatusBadgeTone.ALERT_RED
                     )
                 }
+            }
+
+            if (hint != null) {
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NodistSilver
+                )
             }
 
             if (!isGranted) {
@@ -269,21 +283,57 @@ private fun PermissionCard(
                     horizontalArrangement = Arrangement.End
                 ) {
                     Button(
-                        onClick = onGrantClick,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        onClick = onEnableClick,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = NodistShapes.medium,
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DarkPrimaryContainer,
-                            contentColor = DarkOnPrimaryContainer
+                            containerColor = NodistNavyDeep,
+                            contentColor = NodistTextPrimary
                         )
                     ) {
                         Text(
-                            text = "Ativar",
+                            text = stringResource(R.string.onboarding_action_enable),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121214)
+@Composable
+private fun OnboardingAllPendingPreview() {
+    NodistTheme {
+        OnboardingScreen(
+            uiState = OnboardingUiState(),
+            onRefreshPermissions = {},
+            onRequestAccessibility = {},
+            onRequestUsageAccess = {},
+            onRequestOverlay = {},
+            onContinueToDashboard = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121214)
+@Composable
+private fun OnboardingPartiallyGrantedPreview() {
+    NodistTheme {
+        OnboardingScreen(
+            uiState = OnboardingUiState(
+                accessibilityGranted = false,
+                usageStatsGranted = true,
+                overlayGranted = true,
+                accessibilityOpenAttempts = 2
+            ),
+            onRefreshPermissions = {},
+            onRequestAccessibility = {},
+            onRequestUsageAccess = {},
+            onRequestOverlay = {},
+            onContinueToDashboard = {}
+        )
     }
 }

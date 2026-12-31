@@ -4,28 +4,31 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.nodist.ui.theme.DarkOnPrimary
-import com.nodist.ui.theme.DarkOutline
-import com.nodist.ui.theme.DarkPrimary
-import com.nodist.ui.theme.DarkSurfaceContainerHighest
+import com.nodist.ui.theme.NodistBackground
+import com.nodist.ui.theme.NodistNavyAccent
+import com.nodist.ui.theme.NodistOutline
+import com.nodist.ui.theme.NodistSilver
+import com.nodist.ui.theme.NodistSurfaceVariant
 
 @Composable
 fun NodistSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
+        enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = DarkOnPrimary,
-            checkedTrackColor = DarkPrimary,
-            checkedBorderColor = DarkPrimary,
-            uncheckedThumbColor = DarkOutline,
-            uncheckedTrackColor = DarkSurfaceContainerHighest,
-            uncheckedBorderColor = DarkOutline
+            checkedThumbColor = NodistBackground,
+            checkedTrackColor = NodistNavyAccent,
+            checkedBorderColor = NodistNavyAccent,
+            uncheckedThumbColor = NodistSilver,
+            uncheckedTrackColor = NodistSurfaceVariant,
+            uncheckedBorderColor = NodistOutline
         )
     )
 }

@@ -2,44 +2,21 @@ package com.nodist.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand & Semantic Tokens (Google Stitch — Nodist)
-val NavyMetallic = Color(0xFF254673)
-val PadlockRed = Color(0xFFC92A2A)
-val Success = Color(0xFF6EE7B7)
-val OnSuccess = Color(0xFF052E16)
-val SuccessContainer = Color(0xFF0F3D2E)
-val OnSuccessContainer = Color(0xFFA7F3D0)
+// Design Tokens da SPEC 04 — derivados da logo oficial do Nodist
+// (substitua apenas este arquivo caso o protótipo final no Google Stitch ajuste os hex exatos)
+val NodistBackground = Color(0xFF121214)
+val NodistBlockerBackground = Color(0xFF0B0B0D)
+val NodistSurface = Color(0xFF1E1E22)
+val NodistSurfaceVariant = Color(0xFF27272D)
+val NodistOutline = Color(0xFF3A3D45)
 
-// Dark Color Scheme (Primary Brand Base)
-val DarkPrimary = Color(0xFFA9C8FD)
-val DarkOnPrimary = Color(0xFF09305C)
-val DarkPrimaryContainer = Color(0xFF254673)
-val DarkOnPrimaryContainer = Color(0xFFD5E3FF)
+val NodistNavyDeep = Color(0xFF1E3552)
+val NodistNavyAccent = Color(0xFF6E95C9)
+val NodistNavyOnContainer = Color(0xFF9BC0F0) // >= 6.5:1 AA sobre NodistNavyDeep
 
-val DarkSecondary = Color(0xFFBCC7DE)
-val DarkOnSecondary = Color(0xFF263143)
-val DarkSecondaryContainer = Color(0xFF3C475A)
-val DarkOnSecondaryContainer = Color(0xFFD8E3FB)
+val NodistRedLock = Color(0xFFC9322C)
+val NodistRedContainer = Color(0xFF3D1615)
+val NodistRedText = Color(0xFFF08A84) // >= 6.5:1 AA sobre NodistRedContainer
 
-val DarkTertiary = Color(0xFFFFB4AC)
-val DarkOnTertiary = Color(0xFF680007)
-val DarkTertiaryContainer = Color(0xFF91000E)
-val DarkOnTertiaryContainer = Color(0xFFFFDAD6)
-
-val DarkError = Color(0xFFFFB4AB)
-val DarkOnError = Color(0xFF690005)
-val DarkErrorContainer = Color(0xFF93000A)
-val DarkOnErrorContainer = Color(0xFFFFDAD6)
-
-val DarkBackground = Color(0xFF111318)
-val DarkOnBackground = Color(0xFFE2E2E9)
-val DarkSurface = Color(0xFF111318)
-val DarkSurfaceContainerLowest = Color(0xFF0C0E13)
-val DarkSurfaceContainerLow = Color(0xFF1A1B21)
-val DarkSurfaceContainer = Color(0xFF1E2025)
-val DarkSurfaceContainerHigh = Color(0xFF282A2F)
-val DarkSurfaceContainerHighest = Color(0xFF33353A)
-val DarkOnSurface = Color(0xFFE2E2E9)
-val DarkOnSurfaceVariant = Color(0xFFC3C6D0)
-val DarkOutline = Color(0xFF8D919A)
-val DarkOutlineVariant = Color(0xFF43474F)
+val NodistSilver = Color(0xFFA6ACB6)
+val NodistTextPrimary = Color(0xFFF0F2F5)

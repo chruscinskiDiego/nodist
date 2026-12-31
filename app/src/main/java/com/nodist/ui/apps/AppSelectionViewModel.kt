@@ -15,18 +15,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class SelectableAppItem(
-    val packageName: String,
-    val appName: String,
-    val isMonitored: Boolean
-)
-
-data class AppSelectionUiState(
-    val isLoading: Boolean = true,
-    val searchQuery: String = "",
-    val apps: List<SelectableAppItem> = emptyList()
-)
-
 class AppSelectionViewModel(
     private val installedAppsProvider: InstalledAppsProvider,
     private val monitoredAppRepository: MonitoredAppRepository
@@ -40,10 +28,14 @@ class AppSelectionViewModel(
         searchQuery,
         monitoredAppRepository.observeEnabledApps()
     ) { installed, query, monitoredList ->
+        val monitoredPackages = monitoredList.mapTo(HashSet()) { it.packageName }
         if (installed == null) {
-            AppSelectionUiState(isLoading = true, searchQuery = query)
+            AppSelectionUiState(
+                isLoading = true,
+                searchQuery = query,
+                monitoredCount = monitoredPackages.size
+            )
         } else {
-            val monitoredPackages = monitoredList.mapTo(HashSet()) { it.packageName }
             val trimmed = query.trim()
             val filtered = installed
                 .asSequence()
@@ -62,7 +54,8 @@ class AppSelectionViewModel(
             AppSelectionUiState(
                 isLoading = false,
                 searchQuery = query,
-                apps = filtered
+                apps = filtered,
+                monitoredCount = monitoredPackages.size
             )
         }
     }.stateIn(
