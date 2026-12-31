@@ -1,0 +1,261 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Nodist</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-metallic': '#254673',
+        'padlock-red': '#C92A2A',
+        'success': '#6EE7B7',
+        'on-success': '#052E16',
+        'success-container': '#0F3D2E',
+        'on-success-container': '#A7F3D0',
+        'light-primary': '#072F5B',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#254673',
+        'light-on-primary-container': '#D5E3FF',
+        'light-secondary': '#545F73',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8E3FB',
+        'light-on-secondary-container': '#111C2D',
+        'light-tertiary': '#93000F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDAD6',
+        'light-on-tertiary-container': '#410003',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#1A1B21',
+        'light-surface': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F3FA',
+        'light-surface-container': '#EDEDF5',
+        'light-surface-container-high': '#E8E7EF',
+        'light-surface-container-highest': '#E2E2E9',
+        'light-on-surface': '#1A1B21',
+        'light-on-surface-variant': '#43474F',
+        'light-outline': '#747780',
+        'light-outline-variant': '#C3C6D0',
+        'dark-primary': '#A9C8FD',
+        'dark-on-primary': '#09305C',
+        'dark-primary-container': '#254673',
+        'dark-on-primary-container': '#D5E3FF',
+        'dark-secondary': '#BCC7DE',
+        'dark-on-secondary': '#263143',
+        'dark-secondary-container': '#3C475A',
+        'dark-on-secondary-container': '#D8E3FB',
+        'dark-tertiary': '#FFB4AC',
+        'dark-on-tertiary': '#680007',
+        'dark-tertiary-container': '#91000E',
+        'dark-on-tertiary-container': '#FFDAD6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111318',
+        'dark-on-background': '#E2E2E9',
+        'dark-surface': '#111318',
+        'dark-surface-container-lowest': '#0C0E13',
+        'dark-surface-container-low': '#1A1B21',
+        'dark-surface-container': '#1E2025',
+        'dark-surface-container-high': '#282A2F',
+        'dark-surface-container-highest': '#33353A',
+        'dark-on-surface': '#E2E2E9',
+        'dark-on-surface-variant': '#C3C6D0',
+        'dark-outline': '#8D919A',
+        'dark-outline-variant': '#43474F',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- TopAppBar -->
+    <header class="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface px-lg py-md flex items-center justify-between border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
+      <div class="flex items-center gap-sm">
+        <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Nodist</span>
+      </div>
+      <!-- COMPONENT: chip-with-icon -->
+      <div data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span>
+        <span data-design-text-token="label-md">Proteção Ativa</span>
+      </div>
+    </header>
+
+    <main class="flex-1 px-lg pt-lg flex flex-col gap-xl">
+      <!-- Metrics Grid -->
+      <section aria-label="Resumo de hoje" class="grid grid-cols-2 gap-md items-stretch">
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="p-lg rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm h-full">
+          <header class="flex items-center justify-between gap-xs">
+            <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Tentativas evitadas hoje</span>
+            <span class="material-symbols-outlined text-[18px] text-dark-primary" aria-hidden="true">block</span>
+          </header>
+          <div>
+            <p class="font-headline text-display-md-mobile tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-md-mobile">14</p>
+          </div>
+        </article>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="p-lg rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm h-full">
+          <header class="flex items-center justify-between gap-xs">
+            <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Tempo total hoje</span>
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">schedule</span>
+          </header>
+          <div>
+            <p class="font-headline text-display-md-mobile tabular-nums text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-md-mobile">42 min</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Monitored Apps List -->
+      <section aria-label="Apps monitorados" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Apps monitorados</h2>
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="label-md">3 ativos</span>
+        </div>
+
+        <div class="flex flex-col gap-md">
+          <!-- App 1: Instagram (Limite atingido - Bloqueado) -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="#configurar-instagram" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="p-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <div class="w-10 h-10 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+                </div>
+                <div>
+                  <h3 class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Instagram</h3>
+                  <p class="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">30m / 30m</p>
+                </div>
+              </div>
+              <span class="px-sm py-xs rounded-DEFAULT bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md shrink-0" data-design-text-token="label-md">Bloqueado</span>
+            </header>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Uso diário do Instagram">
+              <div class="h-full w-full rounded-full bg-padlock-red"></div>
+            </div>
+          </a>
+
+          <!-- App 2: TikTok (Dentro do limite - Liberado) -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="#configurar-tiktok" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="p-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <div class="w-10 h-10 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">music_note</span>
+                </div>
+                <div>
+                  <h3 class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">TikTok</h3>
+                  <p class="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">12m / 45m</p>
+                </div>
+              </div>
+              <span class="px-sm py-xs rounded-DEFAULT bg-success-container text-on-success-container font-label text-label-md shrink-0" data-design-text-token="label-md">Liberado</span>
+            </header>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden" role="progressbar" aria-valuenow="27" aria-valuemin="0" aria-valuemax="100" aria-label="Uso diário do TikTok">
+              <div class="h-full w-[27%] rounded-full bg-light-primary dark:bg-dark-primary"></div>
+            </div>
+          </a>
+
+          <!-- App 3: X (Sem limite diário, apenas regra de horário) -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="#configurar-x" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="p-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-xs hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+            <header class="flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <div class="w-10 h-10 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface dark:text-dark-on-surface shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">forum</span>
+                </div>
+                <div>
+                  <h3 class="font-body text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">X</h3>
+                  <p class="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">0m hoje · Sem limite diário</p>
+                </div>
+              </div>
+              <span class="px-sm py-xs rounded-DEFAULT bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md shrink-0" data-design-text-token="label-md">Horário bloqueado</span>
+            </header>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Extended FAB -->
+    <div class="fixed bottom-6 right-4 z-30 max-w-[390px]">
+      <!-- COMPONENT: button-with-icon -->
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-md rounded-lg bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant transition-colors duration-state-change ease-state-change hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">Gerenciar apps</span>
+      </button>
+    </div>
+  </div>
+
+
+</body></html>

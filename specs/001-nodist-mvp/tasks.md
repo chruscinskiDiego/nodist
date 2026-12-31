@@ -28,10 +28,10 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 **Purpose**: Configurar dependências mínimas oficiais (Room + KSP, WorkManager, Navigation Compose, Lifecycle ViewModel Compose, Core Library Desugaring), manifesto seguro (sem `INTERNET`) e configuração do serviço de acessibilidade.
 
-- [ ] T001 Add Room, KSP, WorkManager, Navigation Compose, Lifecycle ViewModel/Runtime Compose, Coroutines Test, and `desugar_jdk_libs` versions and library entries in `gradle/libs.versions.toml`
-- [ ] T002 Register the KSP plugin in `build.gradle.kts` and configure KSP, `isCoreLibraryDesugaringEnabled = true`, and MVP dependencies (zero Hilt/network/charting libraries) in `app/build.gradle.kts`
-- [ ] T003 [P] Create event-only accessibility service config (`typeWindowStateChanged`, `feedbackGeneric`, `notificationTimeout="100"`, `canRetrieveWindowContent="false"`) in `app/src/main/res/xml/accessibility_service_config.xml`
-- [ ] T004 [P] Configure `app/src/main/AndroidManifest.xml` with `PACKAGE_USAGE_STATS`, `SYSTEM_ALERT_WINDOW`, `<queries>` for `ACTION_MAIN` + `CATEGORY_LAUNCHER`, `NodistApplication`, `NodistAccessibilityService`, and `BlockActivity` (`singleTask`, `excludeFromRecents="true"`), explicitly omitting `INTERNET` and `QUERY_ALL_PACKAGES`
+- [X] T001 Add Room, KSP, WorkManager, Navigation Compose, Lifecycle ViewModel/Runtime Compose, Coroutines Test, and `desugar_jdk_libs` versions and library entries in `gradle/libs.versions.toml`
+- [X] T002 Register the KSP plugin in `build.gradle.kts` and configure KSP, `isCoreLibraryDesugaringEnabled = true`, and MVP dependencies (zero Hilt/network/charting libraries) in `app/build.gradle.kts`
+- [X] T003 [P] Create event-only accessibility service config (`typeWindowStateChanged`, `feedbackGeneric`, `notificationTimeout="100"`, `canRetrieveWindowContent="false"`) in `app/src/main/res/xml/accessibility_service_config.xml`
+- [X] T004 [P] Configure `app/src/main/AndroidManifest.xml` with `PACKAGE_USAGE_STATS`, `SYSTEM_ALERT_WINDOW`, `<queries>` for `ACTION_MAIN` + `CATEGORY_LAUNCHER`, `NodistApplication`, `NodistAccessibilityService`, and `BlockActivity` (`singleTask`, `excludeFromRecents="true"`), explicitly omitting `INTERNET` and `QUERY_ALL_PACKAGES`
 
 ---
 
@@ -43,24 +43,24 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Pure Domain Models & Core Rule Engine (`domain/` — zero `android.*` imports)
 
-- [ ] T005 [P] Create `BlockReason` (`DAILY_LIMIT`, `SCHEDULE`), `EvaluationResult` (`Allowed`, `Blocked(reason, dailyLimitMinutes?, blockedUntilMinuteOfDay?)`), and `PermissionStatus` (`accessibilityEnabled`, `usageStatsEnabled`, `overlayEnabled`, derived `allGranted`) in `app/src/main/java/com/example/nodist/domain/model/DomainModels.kt`
-- [ ] T006 [P] Create `WeekdayMask` value model (`bits: Int`, valid range `1..127`, constants `SUNDAY = 1 shl 0` through `SATURDAY = 1 shl 6`, `contains(DayOfWeek)`, `withDay(DayOfWeek, Boolean)`, `isValid()`) in `app/src/main/java/com/example/nodist/domain/model/WeekdayMask.kt`
-- [ ] T007 [P] Create `ScheduleRule` (`id`, `startMinuteOfDay: 0..1439`, `endMinuteOfDay: 0..1439`, `daysOfWeek: WeekdayMask`, `isEnabled`) and `MonitoredAppRules` (`packageName`, `appName`, `isMonitoringEnabled`, `dailyLimitMinutes: Int?`, `schedules`) in `app/src/main/java/com/example/nodist/domain/model/MonitoredAppRules.kt`
-- [ ] T008 [P] Write JVM unit tests for `WeekdayMask` (all 7 days, bitmask boundaries `0`, `1..127`, `128`, toggling days) in `app/src/test/java/com/example/nodist/domain/WeekdayMaskTest.kt`
-- [ ] T009 [P] Write JVM unit tests for `RuleValidator` (daily limit `null` or `1..1440`, rejecting `0`/`-1`/`1441`; schedule `start in 0..1439`, `end in 0..1439`, `start != end`, `daysOfWeekMask in 1..127`) in `app/src/test/java/com/example/nodist/domain/RuleValidatorTest.kt`
-- [ ] T010 Implement `RuleValidator` enforcing daily limit (`null` or `1..1440`), schedule bounds (`0..1439`, `startMinuteOfDay != endMinuteOfDay`), and valid `WeekdayMask` (`1..127`) in `app/src/main/java/com/example/nodist/domain/RuleValidator.kt`
-- [ ] T011 Write core JVM unit tests for `RuleEvaluator` (monitoring disabled -> `Allowed`, daily limit not reached vs `usage >= limit` -> `DAILY_LIMIT`, same-day schedule active/inactive and day matching) in `app/src/test/java/com/example/nodist/domain/RuleEvaluatorTest.kt`
-- [ ] T012 Implement pure JVM `RuleEvaluator` (`evaluate` and `isScheduleActive` with logical OR combination, `DAILY_LIMIT` priority over `SCHEDULE`, and furthest end-time selection for overlapping schedules) in `app/src/main/java/com/example/nodist/domain/RuleEvaluator.kt`
+- [X] T005 [P] Create `BlockReason` (`DAILY_LIMIT`, `SCHEDULE`), `EvaluationResult` (`Allowed`, `Blocked(reason, dailyLimitMinutes?, blockedUntilMinuteOfDay?)`), and `PermissionStatus` (`accessibilityEnabled`, `usageStatsEnabled`, `overlayEnabled`, derived `allGranted`) in `app/src/main/java/com/example/nodist/domain/model/DomainModels.kt`
+- [X] T006 [P] Create `WeekdayMask` value model (`bits: Int`, valid range `1..127`, constants `SUNDAY = 1 shl 0` through `SATURDAY = 1 shl 6`, `contains(DayOfWeek)`, `withDay(DayOfWeek, Boolean)`, `isValid()`) in `app/src/main/java/com/example/nodist/domain/model/WeekdayMask.kt`
+- [X] T007 [P] Create `ScheduleRule` (`id`, `startMinuteOfDay: 0..1439`, `endMinuteOfDay: 0..1439`, `daysOfWeek: WeekdayMask`, `isEnabled`) and `MonitoredAppRules` (`packageName`, `appName`, `isMonitoringEnabled`, `dailyLimitMinutes: Int?`, `schedules`) in `app/src/main/java/com/example/nodist/domain/model/MonitoredAppRules.kt`
+- [X] T008 [P] Write JVM unit tests for `WeekdayMask` (all 7 days, bitmask boundaries `0`, `1..127`, `128`, toggling days) in `app/src/test/java/com/example/nodist/domain/WeekdayMaskTest.kt`
+- [X] T009 [P] Write JVM unit tests for `RuleValidator` (daily limit `null` or `1..1440`, rejecting `0`/`-1`/`1441`; schedule `start in 0..1439`, `end in 0..1439`, `start != end`, `daysOfWeekMask in 1..127`) in `app/src/test/java/com/example/nodist/domain/RuleValidatorTest.kt`
+- [X] T010 Implement `RuleValidator` enforcing daily limit (`null` or `1..1440`), schedule bounds (`0..1439`, `startMinuteOfDay != endMinuteOfDay`), and valid `WeekdayMask` (`1..127`) in `app/src/main/java/com/example/nodist/domain/RuleValidator.kt`
+- [X] T011 Write core JVM unit tests for `RuleEvaluator` (monitoring disabled -> `Allowed`, daily limit not reached vs `usage >= limit` -> `DAILY_LIMIT`, same-day schedule active/inactive and day matching) in `app/src/test/java/com/example/nodist/domain/RuleEvaluatorTest.kt`
+- [X] T012 Implement pure JVM `RuleEvaluator` (`evaluate` and `isScheduleActive` with logical OR combination, `DAILY_LIMIT` priority over `SCHEDULE`, and furthest end-time selection for overlapping schedules) in `app/src/main/java/com/example/nodist/domain/RuleEvaluator.kt`
 
 ### Local Database (`data/local/`) & Core Repositories (`data/repository/`)
 
-- [ ] T013 [P] Create `MonitoredAppEntity` (`tableName = "monitored_apps"`, PK `package_name` non-empty, `app_name` NOT NULL, `is_monitoring_enabled` default `true`, nullable `daily_limit_minutes` `1..1440`, `created_at_epoch_ms`, `updated_at_epoch_ms`) in `app/src/main/java/com/example/nodist/data/local/entity/MonitoredAppEntity.kt`
-- [ ] T014 [P] Create `ScheduleRuleEntity` (`tableName = "schedule_rules"`, autoGenerate PK `id`, FK `package_name -> monitored_apps(package_name) ON DELETE CASCADE` indexed, `start_minute_of_day` `0..1439`, `end_minute_of_day` `0..1439`, `days_of_week_mask` `1..127`, `is_enabled` default `true`) in `app/src/main/java/com/example/nodist/data/local/entity/ScheduleRuleEntity.kt`
-- [ ] T015 [P] Create `BlockedAttemptEntity` (`tableName = "blocked_attempts"`, autoGenerate PK `id`, indexed `package_name` without cascade delete, indexed `timestamp_epoch_ms`, composite index `(package_name, timestamp_epoch_ms)`, `reason` `"DAILY_LIMIT" | "SCHEDULE"`) in `app/src/main/java/com/example/nodist/data/local/entity/BlockedAttemptEntity.kt`
-- [ ] T016 [P] Create `DailyUsageSummaryEntity` (`tableName = "daily_usage_summaries"`, composite PK `(date_iso, package_name)` with `date_iso` `YYYY-MM-DD`, `total_usage_minutes >= 0`, `blocked_attempts_count >= 0`) in `app/src/main/java/com/example/nodist/data/local/entity/DailyUsageSummaryEntity.kt`
-- [ ] T017 Create Room DAOs (`MonitoredAppDao` with `@Transaction` `MonitoredAppWithSchedules` Flow, `ScheduleRuleDao`, `BlockedAttemptDao` with today count Flow and range count, `DailyUsageSummaryDao` with idempotent `@Upsert`) and `NodistDatabase` (`nodist.db`, version `1`) in `app/src/main/java/com/example/nodist/data/local/NodistDatabase.kt` and `app/src/main/java/com/example/nodist/data/local/dao/`
-- [ ] T018 [P] Write Room instrumented tests verifying `ON DELETE CASCADE` on `schedule_rules`, non-cascading `blocked_attempts`, today's count query, and zero-duplicate `@Upsert` on `daily_usage_summaries` in `app/src/androidTest/java/com/example/nodist/data/NodistDatabaseTest.kt`
-- [ ] T019 Create `MonitoredAppRepository`, `UsageHistoryRepository`, manual DI `AppContainer`, and `NodistApplication` wiring in `app/src/main/java/com/example/nodist/data/repository/MonitoredAppRepository.kt`, `app/src/main/java/com/example/nodist/data/repository/UsageHistoryRepository.kt`, `app/src/main/java/com/example/nodist/AppContainer.kt`, and `app/src/main/java/com/example/nodist/NodistApplication.kt`
+- [X] T013 [P] Create `MonitoredAppEntity` (`tableName = "monitored_apps"`, PK `package_name` non-empty, `app_name` NOT NULL, `is_monitoring_enabled` default `true`, nullable `daily_limit_minutes` `1..1440`, `created_at_epoch_ms`, `updated_at_epoch_ms`) in `app/src/main/java/com/example/nodist/data/local/entity/MonitoredAppEntity.kt`
+- [X] T014 [P] Create `ScheduleRuleEntity` (`tableName = "schedule_rules"`, autoGenerate PK `id`, FK `package_name -> monitored_apps(package_name) ON DELETE CASCADE` indexed, `start_minute_of_day` `0..1439`, `end_minute_of_day` `0..1439`, `days_of_week_mask` `1..127`, `is_enabled` default `true`) in `app/src/main/java/com/example/nodist/data/local/entity/ScheduleRuleEntity.kt`
+- [X] T015 [P] Create `BlockedAttemptEntity` (`tableName = "blocked_attempts"`, autoGenerate PK `id`, indexed `package_name` without cascade delete, indexed `timestamp_epoch_ms`, composite index `(package_name, timestamp_epoch_ms)`, `reason` `"DAILY_LIMIT" | "SCHEDULE"`) in `app/src/main/java/com/example/nodist/data/local/entity/BlockedAttemptEntity.kt`
+- [X] T016 [P] Create `DailyUsageSummaryEntity` (`tableName = "daily_usage_summaries"`, composite PK `(date_iso, package_name)` with `date_iso` `YYYY-MM-DD`, `total_usage_minutes >= 0`, `blocked_attempts_count >= 0`) in `app/src/main/java/com/example/nodist/data/local/entity/DailyUsageSummaryEntity.kt`
+- [X] T017 Create Room DAOs (`MonitoredAppDao` with `@Transaction` `MonitoredAppWithSchedules` Flow, `ScheduleRuleDao`, `BlockedAttemptDao` with today count Flow and range count, `DailyUsageSummaryDao` with idempotent `@Upsert`) and `NodistDatabase` (`nodist.db`, version `1`) in `app/src/main/java/com/example/nodist/data/local/NodistDatabase.kt` and `app/src/main/java/com/example/nodist/data/local/dao/`
+- [X] T018 [P] Write Room instrumented tests verifying `ON DELETE CASCADE` on `schedule_rules`, non-cascading `blocked_attempts`, today's count query, and zero-duplicate `@Upsert` on `daily_usage_summaries` in `app/src/androidTest/java/com/example/nodist/data/NodistDatabaseTest.kt`
+- [X] T019 Create `MonitoredAppRepository`, `UsageHistoryRepository`, manual DI `AppContainer`, and `NodistApplication` wiring in `app/src/main/java/com/example/nodist/data/repository/MonitoredAppRepository.kt`, `app/src/main/java/com/example/nodist/data/repository/UsageHistoryRepository.kt`, `app/src/main/java/com/example/nodist/AppContainer.kt`, and `app/src/main/java/com/example/nodist/NodistApplication.kt`
 
 **Checkpoint**: Fundação pronta — `./gradlew testDebugUnitTest` passa 100% no domínio puro e o banco Room está operacional. As histórias de usuário podem avançar.
 
@@ -74,11 +74,11 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Implementation for User Story 1
 
-- [ ] T020 [P] [US1] Implement `PermissionMonitor` checking Accessibility (`Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES` for `NodistAccessibilityService`), Usage Access (`AppOpsManager.OPSTR_GET_USAGE_STATS`), and Overlay (`Settings.canDrawOverlays`), plus direct Android Settings `Intent` factories in `app/src/main/java/com/example/nodist/data/system/PermissionMonitor.kt`
-- [ ] T021 [US1] Wire `PermissionMonitor` into `AppContainer` in `app/src/main/java/com/example/nodist/AppContainer.kt`
-- [ ] T022 [US1] Implement `OnboardingViewModel` exposing `StateFlow<OnboardingUiState>` with `onRefreshPermissions()` and `canCompleteOnboarding` check (`permissionStatus.allGranted`) in `app/src/main/java/com/example/nodist/ui/onboarding/OnboardingViewModel.kt`
-- [ ] T023 [US1] `[GATE: Google Stitch]` Implement `OnboardingScreen` displaying the 3 permissions (`Pendente`/`Concedida`), direct system settings buttons, automatic `Lifecycle.Event.ON_RESUME` refresh, and completion button gated by `canCompleteOnboarding` in `app/src/main/java/com/example/nodist/ui/onboarding/OnboardingScreen.kt`
-- [ ] T024 [US1] `[GATE: Google Stitch]` Create `NodistNavGraph` with start destination logic (`onboarding` when `!allGranted`, `dashboard` when `allGranted`) and update `MainActivity` to host it in `app/src/main/java/com/example/nodist/ui/navigation/NodistNavGraph.kt` and `app/src/main/java/com/example/nodist/MainActivity.kt`
+- [X] T020 [P] [US1] Implement `PermissionMonitor` checking Accessibility (`Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES` for `NodistAccessibilityService`), Usage Access (`AppOpsManager.OPSTR_GET_USAGE_STATS`), and Overlay (`Settings.canDrawOverlays`), plus direct Android Settings `Intent` factories in `app/src/main/java/com/example/nodist/data/system/PermissionMonitor.kt`
+- [X] T021 [US1] Wire `PermissionMonitor` into `AppContainer` in `app/src/main/java/com/example/nodist/AppContainer.kt`
+- [X] T022 [US1] Implement `OnboardingViewModel` exposing `StateFlow<OnboardingUiState>` with `onRefreshPermissions()` and `canCompleteOnboarding` check (`permissionStatus.allGranted`) in `app/src/main/java/com/example/nodist/ui/onboarding/OnboardingViewModel.kt`
+- [X] T023 [US1] `[GATE: Google Stitch]` Implement `OnboardingScreen` displaying the 3 permissions (`Pendente`/`Concedida`), direct system settings buttons, automatic `Lifecycle.Event.ON_RESUME` refresh, and completion button gated by `canCompleteOnboarding` in `app/src/main/java/com/example/nodist/ui/onboarding/OnboardingScreen.kt`
+- [X] T024 [US1] `[GATE: Google Stitch]` Create `NodistNavGraph` with start destination logic (`onboarding` when `!allGranted`, `dashboard` when `allGranted`) and update `MainActivity` to host it in `app/src/main/java/com/example/nodist/ui/navigation/NodistNavGraph.kt` and `app/src/main/java/com/example/nodist/MainActivity.kt`
 
 **Checkpoint**: User Story 1 funcional e testável de forma independente no dispositivo físico.
 
@@ -92,13 +92,13 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Implementation for User Story 2
 
-- [ ] T025 [P] [US2] Implement `InstalledAppsProvider` querying `ACTION_MAIN` + `CATEGORY_LAUNCHER` via `PackageManager.queryIntentActivities`, filtering out `context.packageName`, sorting alphabetically by label, and safely handling `NameNotFoundException` in `isAppInstalled()` in `app/src/main/java/com/example/nodist/data/system/InstalledAppsProvider.kt`
-- [ ] T026 [P] [US2] Implement `UsageStatsReader` reconstructing foreground sessions via `UsageStatsManager.queryEvents` on `Dispatchers.IO` from local `00:00:00` (with pre-midnight lookback clamp) for `getTodayUsageMinutes`, `getTodayUsageMinutesBatch`, and `getUsageMinutesForDate`, safely returning `0`/empty map if `PACKAGE_USAGE_STATS` is revoked in `app/src/main/java/com/example/nodist/data/system/UsageStatsReader.kt`
-- [ ] T027 [US2] Wire `InstalledAppsProvider` and `UsageStatsReader` into `AppContainer` in `app/src/main/java/com/example/nodist/AppContainer.kt`
-- [ ] T028 [P] [US2] Implement `AppSelectionViewModel` exposing `StateFlow<AppSelectionUiState>` with real-time case-insensitive search filtering and immediate `onToggleAppMonitoring` persistence (rejecting `com.example.nodist`) in `app/src/main/java/com/example/nodist/ui/appselection/AppSelectionViewModel.kt`
-- [ ] T029 [P] [US2] Implement `AppRuleConfigViewModel` exposing `StateFlow<AppRuleConfigUiState>` supporting daily limit presets (`15`, `30`, `45`, `60`), custom integer validation (`1..1440` via `RuleValidator`), limit removal (`null`), and monitoring toggle in `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigViewModel.kt`
-- [ ] T030 [US2] `[GATE: Google Stitch]` Implement `AppSelectionScreen` with real app icons/names, search bar, and per-app monitoring switches in `app/src/main/java/com/example/nodist/ui/appselection/AppSelectionScreen.kt`
-- [ ] T031 [US2] `[GATE: Google Stitch]` Implement `AppRuleConfigScreen` (daily limit presets, custom minutes input with validation feedback, remove limit option) and register `app_selection` and `app_rules/{packageName}` routes in `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigScreen.kt` and `app/src/main/java/com/example/nodist/ui/navigation/NodistNavGraph.kt`
+- [X] T025 [P] [US2] Implement `InstalledAppsProvider` querying `ACTION_MAIN` + `CATEGORY_LAUNCHER` via `PackageManager.queryIntentActivities`, filtering out `context.packageName`, sorting alphabetically by label, and safely handling `NameNotFoundException` in `isAppInstalled()` in `app/src/main/java/com/example/nodist/data/system/InstalledAppsProvider.kt`
+- [X] T026 [P] [US2] Implement `UsageStatsReader` reconstructing foreground sessions via `UsageStatsManager.queryEvents` on `Dispatchers.IO` from local `00:00:00` (with pre-midnight lookback clamp) for `getTodayUsageMinutes`, `getTodayUsageMinutesBatch`, and `getUsageMinutesForDate`, safely returning `0`/empty map if `PACKAGE_USAGE_STATS` is revoked in `app/src/main/java/com/example/nodist/data/system/UsageStatsReader.kt`
+- [X] T027 [US2] Wire `InstalledAppsProvider` and `UsageStatsReader` into `AppContainer` in `app/src/main/java/com/example/nodist/AppContainer.kt`
+- [X] T028 [P] [US2] Implement `AppSelectionViewModel` exposing `StateFlow<AppSelectionUiState>` with real-time case-insensitive search filtering and immediate `onToggleAppMonitoring` persistence (rejecting `com.example.nodist`) in `app/src/main/java/com/example/nodist/ui/appselection/AppSelectionViewModel.kt`
+- [X] T029 [P] [US2] Implement `AppRuleConfigViewModel` exposing `StateFlow<AppRuleConfigUiState>` supporting daily limit presets (`15`, `30`, `45`, `60`), custom integer validation (`1..1440` via `RuleValidator`), limit removal (`null`), and monitoring toggle in `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigViewModel.kt`
+- [X] T030 [US2] `[GATE: Google Stitch]` Implement `AppSelectionScreen` with real app icons/names, search bar, and per-app monitoring switches in `app/src/main/java/com/example/nodist/ui/appselection/AppSelectionScreen.kt`
+- [X] T031 [US2] `[GATE: Google Stitch]` Implement `AppRuleConfigScreen` (daily limit presets, custom minutes input with validation feedback, remove limit option) and register `app_selection` and `app_rules/{packageName}` routes in `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigScreen.kt` and `app/src/main/java/com/example/nodist/ui/navigation/NodistNavGraph.kt`
 
 **Checkpoint**: User Stories 1 e 2 funcionais — usuário concede permissões, seleciona apps e define limites diários persistidos no Room.
 
@@ -112,15 +112,15 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Tests for User Story 3 (Obrigatório — Camada `domain/`)
 
-- [ ] T032 [P] [US3] Write JVM unit tests for `BlockAttemptDebouncer` (first event recorded, duplicate within 5000ms suppressed, event at/after 5000ms recorded, independent per-package windows) in `app/src/test/java/com/example/nodist/domain/BlockAttemptDebouncerTest.kt`
+- [X] T032 [P] [US3] Write JVM unit tests for `BlockAttemptDebouncer` (first event recorded, duplicate within 5000ms suppressed, event at/after 5000ms recorded, independent per-package windows) in `app/src/test/java/com/example/nodist/domain/BlockAttemptDebouncerTest.kt`
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] Implement pure JVM `BlockAttemptDebouncer` (default `windowMillis = 5_000L`, thread-safe per-package map, zero `android.*` imports) in `app/src/main/java/com/example/nodist/domain/BlockAttemptDebouncer.kt`
-- [ ] T034 [US3] Implement `NodistAccessibilityService` subscribing reactively to `MonitoredAppRepository.observeEnabledAppsWithRules()` into an in-memory `AtomicReference<Map<String, MonitoredAppRules>>`, handling `TYPE_WINDOW_STATE_CHANGED` with zero polling, skipping `UsageStatsReader` when `dailyLimitMinutes == null`, launching `BlockActivity` with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_NO_ANIMATION`, and recording debounced `BlockedAttemptEntity` asynchronously on `Dispatchers.IO` in `app/src/main/java/com/example/nodist/service/NodistAccessibilityService.kt`
-- [ ] T035 [US3] Implement `BlockActivity` parsing `BlockScreenArgs` extras (`packageName`, `appName`, `reason`, `dailyLimitMinutes`, `blockedUntilMinuteOfDay`), disabling transition animations, and routing both `onReturnHome()` and system Back press/gesture to `Intent(ACTION_MAIN).addCategory(CATEGORY_HOME)` + `finish()` in `app/src/main/java/com/example/nodist/ui/block/BlockActivity.kt`
-- [ ] T036 [US3] `[GATE: Google Stitch]` Implement low-stimulus `BlockScreen` displaying Nodist brand identity, blocked app name, objective reason (*"Limite diário de X min atingido"* / *"Bloqueado até HH:MM"*), and primary **"Voltar para o início"** button in `app/src/main/java/com/example/nodist/ui/block/BlockScreen.kt`
-- [ ] T037 [US3] Wire `BlockAttemptDebouncer` into `AppContainer` and connect `BlockScreen` inside `BlockActivity` in `app/src/main/java/com/example/nodist/AppContainer.kt` and `app/src/main/java/com/example/nodist/ui/block/BlockActivity.kt`
+- [X] T033 [US3] Implement pure JVM `BlockAttemptDebouncer` (default `windowMillis = 5_000L`, thread-safe per-package map, zero `android.*` imports) in `app/src/main/java/com/example/nodist/domain/BlockAttemptDebouncer.kt`
+- [X] T034 [US3] Implement `NodistAccessibilityService` subscribing reactively to `MonitoredAppRepository.observeEnabledAppsWithRules()` into an in-memory `AtomicReference<Map<String, MonitoredAppRules>>`, handling `TYPE_WINDOW_STATE_CHANGED` with zero polling, skipping `UsageStatsReader` when `dailyLimitMinutes == null`, launching `BlockActivity` with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_NO_ANIMATION`, and recording debounced `BlockedAttemptEntity` asynchronously on `Dispatchers.IO` in `app/src/main/java/com/example/nodist/service/NodistAccessibilityService.kt`
+- [X] T035 [US3] Implement `BlockActivity` parsing `BlockScreenArgs` extras (`packageName`, `appName`, `reason`, `dailyLimitMinutes`, `blockedUntilMinuteOfDay`), disabling transition animations, and routing both `onReturnHome()` and system Back press/gesture to `Intent(ACTION_MAIN).addCategory(CATEGORY_HOME)` + `finish()` in `app/src/main/java/com/example/nodist/ui/block/BlockActivity.kt`
+- [X] T036 [US3] `[GATE: Google Stitch]` Implement low-stimulus `BlockScreen` displaying Nodist brand identity, blocked app name, objective reason (*"Limite diário de X min atingido"* / *"Bloqueado até HH:MM"*), and primary **"Voltar para o início"** button in `app/src/main/java/com/example/nodist/ui/block/BlockScreen.kt`
+- [X] T037 [US3] Wire `BlockAttemptDebouncer` into `AppContainer` and connect `BlockScreen` inside `BlockActivity` in `app/src/main/java/com/example/nodist/AppContainer.kt` and `app/src/main/java/com/example/nodist/ui/block/BlockActivity.kt`
 
 **Checkpoint**: MVP Core de proteção completo (US1 + US2 + US3) — bloqueio real em dispositivo físico validável com zero *polling*!
 
@@ -134,13 +134,13 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Tests for User Story 4 (Obrigatório — Camada `domain/`)
 
-- [ ] T038 [US4] Expand `RuleEvaluatorTest` with exhaustive JVM tests for overnight midnight-crossing intervals (`22:00`–`07:00`: Friday `23:15` blocked, Saturday `06:30` blocked, Saturday `07:00` allowed, Saturday -> Sunday weekend rollover), disabled schedules, multiple overlapping schedules returning furthest end time, and OR combination prioritizing `DAILY_LIMIT` over `SCHEDULE` in `app/src/test/java/com/example/nodist/domain/RuleEvaluatorTest.kt`
+- [X] T038 [US4] Expand `RuleEvaluatorTest` with exhaustive JVM tests for overnight midnight-crossing intervals (`22:00`–`07:00`: Friday `23:15` blocked, Saturday `06:30` blocked, Saturday `07:00` allowed, Saturday -> Sunday weekend rollover), disabled schedules, multiple overlapping schedules returning furthest end time, and OR combination prioritizing `DAILY_LIMIT` over `SCHEDULE` in `app/src/test/java/com/example/nodist/domain/RuleEvaluatorTest.kt`
 
 ### Implementation for User Story 4
 
-- [ ] T039 [US4] Add schedule CRUD methods (`addSchedule`, `updateSchedule`, `setScheduleEnabled`, `deleteSchedule`) validating `startMinuteOfDay in 0..1439`, `endMinuteOfDay in 0..1439`, `start != end`, and `daysOfWeekMask in 1..127` in `app/src/main/java/com/example/nodist/data/repository/MonitoredAppRepository.kt`
-- [ ] T040 [US4] Extend `AppRuleConfigViewModel` with `onAddSchedule`, `onUpdateSchedule`, `onToggleSchedule`, and `onDeleteSchedule` handlers and validation error state in `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigViewModel.kt`
-- [ ] T041 [US4] `[GATE: Google Stitch]` Add schedule rules list and create/edit dialog/sheet (`HH:MM` start/end time pickers, multi-select Dom–Sáb weekday chips, active switch, delete action) to `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigScreen.kt`
+- [X] T039 [US4] Add schedule CRUD methods (`addSchedule`, `updateSchedule`, `setScheduleEnabled`, `deleteSchedule`) validating `startMinuteOfDay in 0..1439`, `endMinuteOfDay in 0..1439`, `start != end`, and `daysOfWeekMask in 1..127` in `app/src/main/java/com/example/nodist/data/repository/MonitoredAppRepository.kt`
+- [X] T040 [US4] Extend `AppRuleConfigViewModel` with `onAddSchedule`, `onUpdateSchedule`, `onToggleSchedule`, and `onDeleteSchedule` handlers and validation error state in `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigViewModel.kt`
+- [X] T041 [US4] `[GATE: Google Stitch]` Add schedule rules list and create/edit dialog/sheet (`HH:MM` start/end time pickers, multi-select Dom–Sáb weekday chips, active switch, delete action) to `app/src/main/java/com/example/nodist/ui/rules/AppRuleConfigScreen.kt`
 
 **Checkpoint**: User Story 4 completa — intervalos diurnos e noturnos refletem instantaneamente no cache do `NodistAccessibilityService`.
 
@@ -154,9 +154,9 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Implementation for User Story 5
 
-- [ ] T042 [US5] Implement `DashboardViewModel` combining `PermissionMonitor`, reactive `UsageHistoryRepository.observeAvoidedAttemptsToday()` Flow, `MonitoredAppRepository.observeEnabledAppsWithRules()`, `UsageStatsReader.getTodayUsageMinutesBatch()`, `RuleEvaluator` active status calculation, and `InstalledAppsProvider.isAppInstalled()` filtering (handling uninstalled apps gracefully per `FR-019`) in `app/src/main/java/com/example/nodist/ui/dashboard/DashboardViewModel.kt`
-- [ ] T043 [US5] `[GATE: Google Stitch]` Implement `DashboardScreen` showing protection status (`Ativo` / `Atenção necessária` + discreet revoked-permission alert with shortcut), **Tentativas Evitadas Hoje**, **Tempo Total Hoje**, monitored app list (icon, name, usage vs daily limit with progress bar only when `dailyLimitMinutes != null`, active block badge, tap to open rules), empty state CTA, and `ON_RESUME` refresh in `app/src/main/java/com/example/nodist/ui/dashboard/DashboardScreen.kt`
-- [ ] T044 [US5] `[GATE: Google Stitch]` Connect `DashboardScreen` route, permission alert shortcut to `onboarding`, FAB/CTA to `app_selection`, and item click to `app_rules/{packageName}` in `app/src/main/java/com/example/nodist/ui/navigation/NodistNavGraph.kt`
+- [X] T042 [US5] Implement `DashboardViewModel` combining `PermissionMonitor`, reactive `UsageHistoryRepository.observeAvoidedAttemptsToday()` Flow, `MonitoredAppRepository.observeEnabledAppsWithRules()`, `UsageStatsReader.getTodayUsageMinutesBatch()`, `RuleEvaluator` active status calculation, and `InstalledAppsProvider.isAppInstalled()` filtering (handling uninstalled apps gracefully per `FR-019`) in `app/src/main/java/com/example/nodist/ui/dashboard/DashboardViewModel.kt`
+- [X] T043 [US5] `[GATE: Google Stitch]` Implement `DashboardScreen` showing protection status (`Ativo` / `Atenção necessária` + discreet revoked-permission alert with shortcut), **Tentativas Evitadas Hoje**, **Tempo Total Hoje**, monitored app list (icon, name, usage vs daily limit with progress bar only when `dailyLimitMinutes != null`, active block badge, tap to open rules), empty state CTA, and `ON_RESUME` refresh in `app/src/main/java/com/example/nodist/ui/dashboard/DashboardScreen.kt`
+- [X] T044 [US5] `[GATE: Google Stitch]` Connect `DashboardScreen` route, permission alert shortcut to `onboarding`, FAB/CTA to `app_selection`, and item click to `app_rules/{packageName}` in `app/src/main/java/com/example/nodist/ui/navigation/NodistNavGraph.kt`
 
 **Checkpoint**: User Story 5 completa — ciclo completo de uso diário visível e interativo no Dashboard.
 
@@ -170,13 +170,13 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 ### Tests for User Story 6
 
-- [ ] T045 [P] [US6] Write instrumented test using `TestListenableWorkerBuilder` running `DailyResetWorker` twice for the same date and asserting zero duplicate rows and accurate `total_usage_minutes` and `blocked_attempts_count` in `app/src/androidTest/java/com/example/nodist/service/DailyResetWorkerTest.kt`
+- [X] T045 [P] [US6] Write instrumented test using `TestListenableWorkerBuilder` running `DailyResetWorker` twice for the same date and asserting zero duplicate rows and accurate `total_usage_minutes` and `blocked_attempts_count` in `app/src/androidTest/java/com/example/nodist/service/DailyResetWorkerTest.kt`
 
 ### Implementation for User Story 6
 
-- [ ] T046 [US6] Implement `DailyResetWorker` (`CoroutineWorker`) consolidating `LocalDate.now().minusDays(1)` across all monitored apps and any packages with blocked attempts yesterday via `UsageStatsReader.getUsageMinutesForDate` + `BlockedAttemptDao.countForPackageInRange` and persisting via idempotent `@Upsert` in `app/src/main/java/com/example/nodist/service/DailyResetWorker.kt`
-- [ ] T047 [US6] Implement `DailyResetScheduler` computing initial delay to next local `00:05` and enqueuing 24-hour `PeriodicWorkRequest` (`"nodist_daily_consolidation"`, `ExistingPeriodicWorkPolicy.KEEP`) in `app/src/main/java/com/example/nodist/service/DailyResetScheduler.kt`
-- [ ] T048 [US6] Invoke `DailyResetScheduler.schedule(this)` inside `NodistApplication.onCreate()` in `app/src/main/java/com/example/nodist/NodistApplication.kt`
+- [X] T046 [US6] Implement `DailyResetWorker` (`CoroutineWorker`) consolidating `LocalDate.now().minusDays(1)` across all monitored apps and any packages with blocked attempts yesterday via `UsageStatsReader.getUsageMinutesForDate` + `BlockedAttemptDao.countForPackageInRange` and persisting via idempotent `@Upsert` in `app/src/main/java/com/example/nodist/service/DailyResetWorker.kt`
+- [X] T047 [US6] Implement `DailyResetScheduler` computing initial delay to next local `00:05` and enqueuing 24-hour `PeriodicWorkRequest` (`"nodist_daily_consolidation"`, `ExistingPeriodicWorkPolicy.KEEP`) in `app/src/main/java/com/example/nodist/service/DailyResetScheduler.kt`
+- [X] T048 [US6] Invoke `DailyResetScheduler.schedule(this)` inside `NodistApplication.onCreate()` in `app/src/main/java/com/example/nodist/NodistApplication.kt`
 
 **Checkpoint**: Todas as 6 histórias de usuário (RF-01 a RF-07) implementadas e testáveis de forma independente.
 
@@ -186,11 +186,11 @@ Projeto Android nativo single-module (`:app`), namespace `com.example.nodist`:
 
 **Purpose**: Identidade visual final validada no Google Stitch, auditoria constitucional rigorosa, execução completa de testes automatizados e validação final em dispositivo Android físico.
 
-- [ ] T049 [P] `[GATE: Google Stitch]` Apply final Nodist brand visual tokens (colorful pill + padlock identity, max 3 accent colors harmonized with sober dark base) in `app/src/main/java/com/example/nodist/ui/theme/Color.kt`, `app/src/main/java/com/example/nodist/ui/theme/Theme.kt`, and `app/src/main/java/com/example/nodist/ui/theme/Type.kt`
-- [ ] T050 Perform constitutional compliance audit verifying: zero `INTERNET` permission in `app/src/main/AndroidManifest.xml`, zero `android.*` imports under `app/src/main/java/com/example/nodist/domain/`, zero polling loops in `app/src/main/`, and zero Phase 2 features
-- [ ] T051 Run full JVM unit tests and debug APK build (`./gradlew testDebugUnitTest assembleDebug`) ensuring 100% green tests and clean compilation
-- [ ] T052 Run instrumented Room and `DailyResetWorker` tests (`./gradlew connectedDebugAndroidTest`) on physical Android device
-- [ ] T053 Execute end-to-end physical Android device validation (Scenarios A–F in `specs/001-nodist-mvp/quickstart.md`: onboarding < 2 min, Instagram/TikTok interception < 300ms, Home redirect on Back, overnight/daytime schedules, screen lock/unlock, device reboot, permission revocation alert, and uninstalled app resilience)
+- [X] T049 [P] `[GATE: Google Stitch]` Apply final Nodist brand visual tokens (colorful pill + padlock identity, max 3 accent colors harmonized with sober dark base) in `app/src/main/java/com/example/nodist/ui/theme/Color.kt`, `app/src/main/java/com/example/nodist/ui/theme/Theme.kt`, and `app/src/main/java/com/example/nodist/ui/theme/Type.kt`
+- [X] T050 Perform constitutional compliance audit verifying: zero `INTERNET` permission in `app/src/main/AndroidManifest.xml`, zero `android.*` imports under `app/src/main/java/com/example/nodist/domain/`, zero polling loops in `app/src/main/`, and zero Phase 2 features
+- [X] T051 Run full JVM unit tests and debug APK build (`./gradlew testDebugUnitTest assembleDebug`) ensuring 100% green tests and clean compilation
+- [X] T052 Run instrumented Room and `DailyResetWorker` tests (`./gradlew connectedDebugAndroidTest`) on physical Android device
+- [X] T053 Execute end-to-end physical Android device validation (Scenarios A–F in `specs/001-nodist-mvp/quickstart.md`: onboarding < 2 min, Instagram/TikTok interception < 300ms, Home redirect on Back, overnight/daytime schedules, screen lock/unlock, device reboot, permission revocation alert, and uninstalled app resilience)
 
 ---
 

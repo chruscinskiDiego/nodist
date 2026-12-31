@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">nodist</string>
+    <string name="app_name">Nodist</string>
+    <string name="accessibility_service_description">Detecta a abertura de aplicativos monitorados para aplicar seus limites de tempo e horários de bloqueio localmente, sem coletar conteúdo de tela.</string>
 </resources>
