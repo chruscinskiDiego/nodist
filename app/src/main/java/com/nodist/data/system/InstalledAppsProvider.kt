@@ -15,6 +15,7 @@ data class InstalledAppInfo(
 interface InstalledAppsProvider {
     suspend fun getLaunchableApps(): List<InstalledAppInfo>
     fun isAppInstalled(packageName: String): Boolean
+    fun getDefaultLauncherPackage(): String? = null
 }
 
 class AndroidInstalledAppsProvider(
@@ -47,7 +48,7 @@ class AndroidInstalledAppsProvider(
                 InstalledAppInfo(packageName = pkg, appName = label)
             }
             .distinctBy { it.packageName }
-            .sortedBy { it.appName.lowercase() }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.appName })
             .toList()
     }
 
@@ -55,14 +56,31 @@ class AndroidInstalledAppsProvider(
         return try {
             val pm = context.packageManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0L))
+                pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))
             } else {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, 0)
+                pm.getApplicationInfo(packageName, 0)
             }
             true
         } catch (_: PackageManager.NameNotFoundException) {
             false
         }
+    }
+
+    override fun getDefaultLauncherPackage(): String? {
+        val pm = context.packageManager
+        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+        }
+        val resolveInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.resolveActivity(
+                homeIntent,
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+        return resolveInfo?.activityInfo?.packageName
     }
 }

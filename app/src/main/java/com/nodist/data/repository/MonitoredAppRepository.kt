@@ -58,7 +58,9 @@ class MonitoredAppRepository(
         enabled: Boolean,
         nowEpochMs: Long = System.currentTimeMillis()
     ) {
-        if (packageName.isBlank() || packageName == selfPackageName) return
+        if (RuleValidator.validatePackageName(packageName, selfPackageName) is ValidationResult.Invalid) {
+            return
+        }
 
         val existing = managedAppDao.getByPackage(packageName)
         if (existing == null) {

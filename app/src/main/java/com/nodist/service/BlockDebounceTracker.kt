@@ -1,26 +1,26 @@
 package com.nodist.service
 
-import java.util.concurrent.ConcurrentHashMap
+import android.os.SystemClock
 
 class BlockDebounceTracker(
-    private val windowMillis: Long = DEFAULT_WINDOW_MILLIS
+    private val windowMillis: Long = DEFAULT_WINDOW_MILLIS,
+    private val nowMillis: () -> Long = SystemClock::elapsedRealtime
 ) {
-    private val lastRecordedByPackage = ConcurrentHashMap<String, Long>()
+    private val lastRecordedByPackage = HashMap<String, Long>()
 
-    fun shouldRecord(packageName: String, nowEpochMillis: Long): Boolean {
-        var recorded = false
-        lastRecordedByPackage.compute(packageName) { _, previous ->
-            if (previous == null || (nowEpochMillis - previous) >= windowMillis) {
-                recorded = true
-                nowEpochMillis
-            } else {
-                recorded = false
-                previous
-            }
+    @Synchronized
+    fun shouldRecord(packageName: String): Boolean {
+        val now = nowMillis()
+        val previous = lastRecordedByPackage[packageName]
+        return if (previous == null || (now - previous) >= windowMillis) {
+            lastRecordedByPackage[packageName] = now
+            true
+        } else {
+            false
         }
-        return recorded
     }
 
+    @Synchronized
     fun clear() {
         lastRecordedByPackage.clear()
     }

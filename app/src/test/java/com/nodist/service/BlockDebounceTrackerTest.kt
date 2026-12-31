@@ -7,22 +7,43 @@ import org.junit.Test
 class BlockDebounceTrackerTest {
 
     @Test
-    fun `suppresses duplicate block events within 5000ms window for same package`() {
-        val tracker = BlockDebounceTracker(windowMillis = 5_000L)
+    fun `suppresses duplicate block events within 5000ms window and allows at exact 5000ms boundary`() {
+        var now = 0L
+        val tracker = BlockDebounceTracker(
+            windowMillis = 5_000L,
+            nowMillis = { now }
+        )
 
-        assertTrue(tracker.shouldRecord("com.instagram.android", 10_000L))
-        assertFalse(tracker.shouldRecord("com.instagram.android", 10_500L))
-        assertFalse(tracker.shouldRecord("com.instagram.android", 14_999L))
-        assertTrue(tracker.shouldRecord("com.instagram.android", 15_000L))
+        now = 0L
+        assertTrue(tracker.shouldRecord("com.instagram.android"))
+
+        now = 2_000L
+        assertFalse(tracker.shouldRecord("com.instagram.android"))
+
+        now = 4_999L
+        assertFalse(tracker.shouldRecord("com.instagram.android"))
+
+        // Suppressed events must NOT extend the original 5s window
+        now = 5_000L
+        assertTrue(tracker.shouldRecord("com.instagram.android"))
     }
 
     @Test
     fun `tracks debounce windows independently per package`() {
-        val tracker = BlockDebounceTracker(windowMillis = 5_000L)
+        var now = 0L
+        val tracker = BlockDebounceTracker(
+            windowMillis = 5_000L,
+            nowMillis = { now }
+        )
 
-        assertTrue(tracker.shouldRecord("com.instagram.android", 10_000L))
-        assertTrue(tracker.shouldRecord("com.zhiliaoapp.musically", 10_500L))
-        assertFalse(tracker.shouldRecord("com.instagram.android", 12_000L))
-        assertFalse(tracker.shouldRecord("com.zhiliaoapp.musically", 12_000L))
+        now = 0L
+        assertTrue(tracker.shouldRecord("com.instagram.android"))
+
+        now = 1_000L
+        assertTrue(tracker.shouldRecord("com.zhiliaoapp.musically"))
+
+        now = 2_000L
+        assertFalse(tracker.shouldRecord("com.instagram.android"))
+        assertFalse(tracker.shouldRecord("com.zhiliaoapp.musically"))
     }
 }

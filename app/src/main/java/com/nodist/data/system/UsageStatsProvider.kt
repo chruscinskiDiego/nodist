@@ -11,6 +11,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 interface UsageStatsProvider {
+    suspend fun getUsageMinutesForPackage(
+        packageName: String,
+        startMillis: Long,
+        endMillis: Long
+    ): Int = getUsageMinutesByPackage(setOf(packageName), startMillis, endMillis)[packageName] ?: 0
+
+    suspend fun getUsageMinutesByPackage(
+        packageNames: Set<String>,
+        startMillis: Long,
+        endMillis: Long
+    ): Map<String, Int> = emptyMap()
+
     suspend fun getTodayUsageMinutes(
         packageName: String,
         nowEpochMillis: Long = System.currentTimeMillis()
@@ -31,6 +43,22 @@ class AndroidUsageStatsProvider(
     private val context: Context,
     private val zoneId: ZoneId = ZoneId.systemDefault()
 ) : UsageStatsProvider {
+
+    override suspend fun getUsageMinutesForPackage(
+        packageName: String,
+        startMillis: Long,
+        endMillis: Long
+    ): Int = getUsageMinutesByPackage(setOf(packageName), startMillis, endMillis)[packageName] ?: 0
+
+    override suspend fun getUsageMinutesByPackage(
+        packageNames: Set<String>,
+        startMillis: Long,
+        endMillis: Long
+    ): Map<String, Int> = queryUsageMinutesInWindow(
+        packageNames = packageNames,
+        windowStartMs = startMillis,
+        windowEndMs = endMillis
+    )
 
     override suspend fun getTodayUsageMinutes(
         packageName: String,
@@ -70,6 +98,7 @@ class AndroidUsageStatsProvider(
         windowStartMs: Long,
         windowEndMs: Long
     ): Map<String, Int> = withContext(Dispatchers.IO) {
+        if (packageNames.isEmpty()) return@withContext emptyMap()
         if (windowEndMs <= windowStartMs) {
             return@withContext packageNames.associateWith { 0 }
         }
@@ -82,73 +111,63 @@ class AndroidUsageStatsProvider(
         val usageEvents = try {
             usageStatsManager.queryEvents(queryStartMs, windowEndMs)
         } catch (_: SecurityException) {
-            return@withContext packageNames.associateWith { 0 }
-        } ?: return@withContext packageNames.associateWith { 0 }
+            return@withContext emptyMap()
+        } ?: return@withContext emptyMap()
 
-        val foregroundStartByPackage = HashMap<String, Long>()
-        val totalMillisByPackage = HashMap<String, Long>()
+        val rawEvents = ArrayList<RawUsageEvent>()
         val event = UsageEvents.Event()
 
         while (usageEvents.hasNextEvent()) {
             usageEvents.getNextEvent(event)
-            val pkg = event.packageName ?: continue
-            if (pkg !in packageNames) continue
-
-            val eventTime = event.timeStamp
-            when {
-                isForegroundEvent(event.eventType) -> {
-                    foregroundStartByPackage[pkg] = eventTime
-                }
-
-                isBackgroundEvent(event.eventType) -> {
-                    val startTime = foregroundStartByPackage.remove(pkg)
-                    if (startTime != null && eventTime > windowStartMs) {
-                        val clampedStart = maxOf(startTime, windowStartMs)
-                        val clampedEnd = minOf(eventTime, windowEndMs)
-                        if (clampedEnd > clampedStart) {
-                            totalMillisByPackage[pkg] =
-                                (totalMillisByPackage[pkg] ?: 0L) + (clampedEnd - clampedStart)
-                        }
-                    }
-                }
+            val mappedType = mapEventType(event.eventType) ?: continue
+            val pkg = event.packageName
+            if (mappedType != UsageEventType.SCREEN_OFF && (pkg == null || pkg !in packageNames)) {
+                continue
             }
+            rawEvents.add(
+                RawUsageEvent(
+                    packageName = pkg,
+                    className = event.className,
+                    timestampMillis = event.timeStamp,
+                    type = mappedType
+                )
+            )
         }
 
-        for ((pkg, startTime) in foregroundStartByPackage) {
-            val clampedStart = maxOf(startTime, windowStartMs)
-            if (windowEndMs > clampedStart) {
-                totalMillisByPackage[pkg] =
-                    (totalMillisByPackage[pkg] ?: 0L) + (windowEndMs - clampedStart)
-            }
-        }
-
-        packageNames.associateWith { pkg ->
-            val totalMs = totalMillisByPackage[pkg] ?: 0L
-            (totalMs / MILLIS_PER_MINUTE).toInt()
-        }
+        UsageSessionCalculator.calculateUsageMinutes(
+            events = rawEvents,
+            targetPackages = packageNames,
+            windowStartMillis = windowStartMs,
+            windowEndMillis = windowEndMs,
+            closeOpenSessionsAtMillis = windowEndMs
+        )
     }
 
-    private fun isForegroundEvent(eventType: Int): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            eventType == UsageEvents.Event.ACTIVITY_RESUMED
-        } else {
-            @Suppress("DEPRECATION")
-            eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+    private fun mapEventType(eventType: Int): UsageEventType? {
+        if (eventType == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
+            eventType == UsageEvents.Event.DEVICE_SHUTDOWN
+        ) {
+            return UsageEventType.SCREEN_OFF
         }
-    }
 
-    private fun isBackgroundEvent(eventType: Int): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
-                eventType == UsageEvents.Event.ACTIVITY_STOPPED
+            when (eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> UsageEventType.RESUMED
+                UsageEvents.Event.ACTIVITY_PAUSED -> UsageEventType.PAUSED
+                UsageEvents.Event.ACTIVITY_STOPPED -> UsageEventType.STOPPED
+                else -> null
+            }
         } else {
             @Suppress("DEPRECATION")
-            eventType == UsageEvents.Event.MOVE_TO_BACKGROUND
+            when (eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> UsageEventType.RESUMED
+                UsageEvents.Event.MOVE_TO_BACKGROUND -> UsageEventType.PAUSED
+                else -> null
+            }
         }
     }
 
     companion object {
         private const val PRE_MIDNIGHT_LOOKBACK_MS = 6L * 60L * 60L * 1000L
-        private const val MILLIS_PER_MINUTE = 60_000L
     }
 }

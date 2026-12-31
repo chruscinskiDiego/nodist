@@ -1,13 +1,16 @@
 package com.nodist.data.system
 
+import android.Manifest
 import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import com.nodist.domain.model.PermissionStatus
 import com.nodist.service.NodistAccessibilityService
 
@@ -31,26 +34,47 @@ class AndroidPermissionChecker(
     override fun createAccessibilitySettingsIntent(): Intent =
         Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
 
-    override fun createUsageAccessSettingsIntent(): Intent =
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+    override fun createUsageAccessSettingsIntent(): Intent {
+        val packageSpecific = Intent(
+            Settings.ACTION_USAGE_ACCESS_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        )
+        return if (canResolve(packageSpecific)) {
+            packageSpecific
+        } else {
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        }
+    }
 
-    override fun createOverlaySettingsIntent(): Intent =
-        Intent(
+    override fun createOverlaySettingsIntent(): Intent {
+        val packageSpecific = Intent(
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             Uri.parse("package:${context.packageName}")
         )
+        return if (canResolve(packageSpecific)) {
+            packageSpecific
+        } else {
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+        }
+    }
+
+    private fun canResolve(intent: Intent): Boolean {
+        val pm = context.packageManager
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.resolveActivity(intent, 0)
+        }
+        return resolved != null
+    }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
-        val accessibilityEnabled = try {
-            Settings.Secure.getInt(
-                context.contentResolver,
-                Settings.Secure.ACCESSIBILITY_ENABLED,
-                0
-            )
-        } catch (_: Exception) {
-            0
+        val accessibilityManager =
+            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        if (accessibilityManager == null || !accessibilityManager.isEnabled) {
+            return false
         }
-        if (accessibilityEnabled != 1) return false
 
         val enabledServices = Settings.Secure.getString(
             context.contentResolver,
@@ -58,12 +82,9 @@ class AndroidPermissionChecker(
         ) ?: return false
 
         val expectedComponent = ComponentName(context, NodistAccessibilityService::class.java)
-        val fullName = expectedComponent.flattenToString()
-        val shortName = expectedComponent.flattenToShortString()
-
         return enabledServices.split(':').any { entry ->
-            entry.equals(fullName, ignoreCase = true) ||
-                entry.equals(shortName, ignoreCase = true)
+            val parsed = ComponentName.unflattenFromString(entry.trim())
+            parsed == expectedComponent
         }
     }
 
@@ -84,6 +105,14 @@ class AndroidPermissionChecker(
                 context.packageName
             )
         }
-        return mode == AppOpsManager.MODE_ALLOWED
+        return when (mode) {
+            AppOpsManager.MODE_ALLOWED -> true
+            AppOpsManager.MODE_DEFAULT -> {
+                context.checkCallingOrSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+
+            else -> false
+        }
     }
 }

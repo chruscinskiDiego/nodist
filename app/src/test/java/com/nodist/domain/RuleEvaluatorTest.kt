@@ -243,4 +243,63 @@ class RuleEvaluatorTest {
             result
         )
     }
+
+    @Test
+    fun `same-day schedule exact boundaries 07h59, 08h00, 17h59, 18h00`() {
+        val workHours = BlockSchedule(
+            id = 10,
+            startMinuteOfDay = 8 * 60,
+            endMinuteOfDay = 18 * 60,
+            daysOfWeek = WeekdayMask(WeekdayMask.WEEKDAYS),
+            isEnabled = true
+        )
+        val app = managedApp(schedules = listOf(workHours))
+
+        assertEquals(BlockDecision.Allowed, evaluator.evaluate(app, 0, DayOfWeek.MONDAY, 7 * 60 + 59))
+        assertEquals(
+            BlockDecision.Blocked(BlockReason.SCHEDULE, unblockMinuteOfDay = 18 * 60),
+            evaluator.evaluate(app, 0, DayOfWeek.MONDAY, 8 * 60)
+        )
+        assertEquals(
+            BlockDecision.Blocked(BlockReason.SCHEDULE, unblockMinuteOfDay = 18 * 60),
+            evaluator.evaluate(app, 0, DayOfWeek.MONDAY, 17 * 60 + 59)
+        )
+        assertEquals(BlockDecision.Allowed, evaluator.evaluate(app, 0, DayOfWeek.MONDAY, 18 * 60))
+    }
+
+    @Test
+    fun `overnight schedule active only on Monday blocks Mon 23h30 and Tue 02h00 and allows Tue 07h00 and Tue 22h30`() {
+        val mondayNight = BlockSchedule(
+            id = 11,
+            startMinuteOfDay = 22 * 60,
+            endMinuteOfDay = 7 * 60,
+            daysOfWeek = WeekdayMask.of(DayOfWeek.MONDAY),
+            isEnabled = true
+        )
+        val app = managedApp(schedules = listOf(mondayNight))
+
+        assertEquals(
+            BlockDecision.Blocked(BlockReason.SCHEDULE, unblockMinuteOfDay = 7 * 60),
+            evaluator.evaluate(app, 0, DayOfWeek.MONDAY, 23 * 60 + 30)
+        )
+        assertEquals(
+            BlockDecision.Blocked(BlockReason.SCHEDULE, unblockMinuteOfDay = 7 * 60),
+            evaluator.evaluate(app, 0, DayOfWeek.TUESDAY, 2 * 60)
+        )
+        assertEquals(BlockDecision.Allowed, evaluator.evaluate(app, 0, DayOfWeek.TUESDAY, 7 * 60))
+        assertEquals(BlockDecision.Allowed, evaluator.evaluate(app, 0, DayOfWeek.TUESDAY, 22 * 60 + 30))
+    }
+
+    @Test
+    fun `degenerate schedule with start equal to end is safely ignored`() {
+        val degenerate = BlockSchedule(
+            id = 12,
+            startMinuteOfDay = 600,
+            endMinuteOfDay = 600,
+            daysOfWeek = WeekdayMask(WeekdayMask.ALL_DAYS),
+            isEnabled = true
+        )
+        val app = managedApp(schedules = listOf(degenerate))
+        assertEquals(BlockDecision.Allowed, evaluator.evaluate(app, 0, DayOfWeek.WEDNESDAY, 600))
+    }
 }

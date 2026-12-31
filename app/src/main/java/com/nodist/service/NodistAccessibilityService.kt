@@ -13,12 +13,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
-import java.util.concurrent.atomic.AtomicReference
 
 class NodistAccessibilityService : AccessibilityService() {
 
     private var serviceScope: CoroutineScope? = null
-    private val cachedAppsByPackage = AtomicReference<Map<String, ManagedApp>>(emptyMap())
+
+    @Volatile
+    private var activeRulesCache: Map<String, ManagedApp> = emptyMap()
+
+    @Volatile
+    private var lastForegroundPackage: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -31,7 +35,7 @@ class NodistAccessibilityService : AccessibilityService() {
             container.monitoredAppRepository
                 .observeActiveAppsForProtection()
                 .collect { enabledApps ->
-                    cachedAppsByPackage.set(enabledApps.associateBy { it.packageName })
+                    activeRulesCache = enabledApps.associateBy { it.packageName }
                 }
         }
     }
@@ -41,16 +45,21 @@ class NodistAccessibilityService : AccessibilityService() {
             return
         }
 
-        // Fast-path filter (O(1)): ignore null/self package and active BlockingActivity.
+        // Fast-path filter (Main Thread, O(1)): ignore self, SystemUI overlays, and active blocker.
         val targetPackage = event.packageName?.toString()
         if (targetPackage.isNullOrBlank() ||
             targetPackage == applicationContext.packageName ||
+            targetPackage == SYSTEM_UI_PACKAGE ||
             BlockingActivity.isVisible
         ) {
             return
         }
 
-        val managedApp = cachedAppsByPackage.get()[targetPackage] ?: return
+        // Update latest foreground package BEFORE cache lookup so exiting to Home/another app
+        // immediately invalidates any in-flight asynchronous evaluation (anti-ghost block).
+        lastForegroundPackage = targetPackage
+
+        val managedApp = activeRulesCache[targetPackage] ?: return
         val scope = serviceScope ?: return
         val container = (application as NodistApplication).container
 
@@ -73,6 +82,9 @@ class NodistAccessibilityService : AccessibilityService() {
             )
 
             if (decision is BlockDecision.Blocked) {
+                // Ghost-block prevention: abort if user already left the monitored app.
+                if (lastForegroundPackage != targetPackage) return@launch
+
                 val args = BlockScreenArgs(
                     packageName = managedApp.packageName,
                     appName = managedApp.appName,
@@ -82,7 +94,7 @@ class NodistAccessibilityService : AccessibilityService() {
                 )
                 startActivity(BlockingActivity.createIntent(applicationContext, args))
 
-                if (container.blockDebounceTracker.shouldRecord(targetPackage, nowEpochMs)) {
+                if (container.blockDebounceTracker.shouldRecord(targetPackage)) {
                     container.usageHistoryRepository.recordBlockEvent(
                         packageName = targetPackage,
                         reason = decision.reason,
@@ -100,7 +112,12 @@ class NodistAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         serviceScope?.cancel()
         serviceScope = null
-        cachedAppsByPackage.set(emptyMap())
+        activeRulesCache = emptyMap()
+        lastForegroundPackage = null
         super.onDestroy()
+    }
+
+    companion object {
+        private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
     }
 }

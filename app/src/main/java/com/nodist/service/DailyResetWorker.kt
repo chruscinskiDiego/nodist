@@ -41,6 +41,10 @@ class DailyResetWorker(
         const val KEY_TARGET_DATE_ISO = "key_target_date_iso"
         const val RAW_EVENT_RETENTION_DAYS = 90L
 
+        fun schedule(context: Context) {
+            DailyResetScheduler.schedule(context)
+        }
+
         suspend fun consolidateDate(
             date: LocalDate,
             monitoredAppRepository: MonitoredAppRepository,

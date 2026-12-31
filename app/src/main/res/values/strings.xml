@@ -2,6 +2,7 @@
 <resources>
     <!-- Comuns -->
     <string name="app_name">Nodist</string>
+    <string name="accessibility_service_label">Nodist</string>
     <string name="accessibility_service_description">Detecta a abertura de aplicativos monitorados para aplicar seus limites de tempo e horários de bloqueio localmente, sem coletar conteúdo de tela.</string>
     <string name="cd_back">Voltar</string>
     <string name="cd_nodist_logo">Logo do Nodist</string>
