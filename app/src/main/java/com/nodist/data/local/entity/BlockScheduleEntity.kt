@@ -10,13 +10,18 @@ import androidx.room.PrimaryKey
     tableName = "block_schedules",
     foreignKeys = [
         ForeignKey(
-            entity = MonitoredAppEntity::class,
+            entity = ManagedAppEntity::class,
             parentColumns = ["package_name"],
             childColumns = ["package_name"],
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index(value = ["package_name"])]
+    indices = [
+        Index(
+            value = ["package_name", "is_enabled"],
+            name = "index_block_schedules_package_name_is_enabled"
+        )
+    ]
 )
 data class BlockScheduleEntity(
     @PrimaryKey(autoGenerate = true)
@@ -30,6 +35,6 @@ data class BlockScheduleEntity(
     val endMinuteOfDay: Int,
     @ColumnInfo(name = "days_of_week_mask")
     val daysOfWeekMask: Int,
-    @ColumnInfo(name = "is_enabled")
+    @ColumnInfo(name = "is_enabled", defaultValue = "1")
     val isEnabled: Boolean = true
 )

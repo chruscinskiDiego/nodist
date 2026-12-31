@@ -4,15 +4,18 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nodist.data.local.NodistDatabase
+import com.nodist.data.local.converter.NodistTypeConverters
 import com.nodist.data.local.entity.BlockEventEntity
 import com.nodist.data.local.entity.BlockScheduleEntity
 import com.nodist.data.local.entity.DailyUsageSummaryEntity
-import com.nodist.data.local.entity.MonitoredAppEntity
+import com.nodist.data.local.entity.ManagedAppEntity
+import com.nodist.domain.model.BlockReason
 import com.nodist.domain.model.WeekdayMask
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,19 +40,44 @@ class NodistDatabaseTest {
     }
 
     @Test
-    fun deletingMonitoredAppCascadesBlockSchedulesButKeepsBlockEvents() = runTest {
+    fun insertAndUpdateManagedAppWithNullAndIntDailyLimit() = runTest {
         val pkg = "com.instagram.android"
-        database.monitoredAppDao().upsert(
-            MonitoredAppEntity(
+        database.managedAppDao().upsert(
+            ManagedAppEntity(
                 packageName = pkg,
                 appName = "Instagram",
-                isMonitoringEnabled = true,
-                dailyLimitMinutes = 30,
-                createdAtEpochMs = 1_000L,
-                updatedAtEpochMs = 1_000L
+                dailyLimitMinutes = null,
+                isActive = true,
+                createdAt = 1_000L
             )
         )
-        database.blockScheduleDao().insert(
+        assertNull(database.managedAppDao().getByPackage(pkg)?.dailyLimitMinutes)
+
+        database.managedAppDao().updateDailyLimit(pkg, 30)
+        assertEquals(30, database.managedAppDao().getByPackage(pkg)?.dailyLimitMinutes)
+    }
+
+    @Test
+    fun observeActiveAppsWithSchedulesExcludesInactiveApps() = runTest {
+        database.managedAppDao().upsert(
+            ManagedAppEntity("com.active.app", "Active", 30, isActive = true, createdAt = 1_000L)
+        )
+        database.managedAppDao().upsert(
+            ManagedAppEntity("com.inactive.app", "Inactive", 30, isActive = false, createdAt = 1_000L)
+        )
+
+        val active = database.managedAppDao().observeActiveAppsWithSchedules().first()
+        assertEquals(1, active.size)
+        assertEquals("com.active.app", active.first().app.packageName)
+    }
+
+    @Test
+    fun deletingManagedAppCascadesToSchedulesEventsAndSummaries() = runTest {
+        val pkg = "com.instagram.android"
+        database.managedAppDao().upsert(
+            ManagedAppEntity(pkg, "Instagram", 30, isActive = true, createdAt = 1_000L)
+        )
+        database.blockScheduleDao().upsert(
             BlockScheduleEntity(
                 packageName = pkg,
                 startMinuteOfDay = 480,
@@ -59,45 +87,92 @@ class NodistDatabaseTest {
             )
         )
         database.blockEventDao().insert(
-            BlockEventEntity(
+            BlockEventEntity(packageName = pkg, timestamp = 5_000L, reason = BlockReason.DAILY_LIMIT)
+        )
+        database.dailyUsageSummaryDao().upsert(
+            DailyUsageSummaryEntity(
+                date = "2026-12-30",
                 packageName = pkg,
-                timestampEpochMs = 5_000L,
-                reason = "DAILY_LIMIT"
+                totalUsageMinutes = 30,
+                blockedAttempts = 1
             )
         )
 
-        database.monitoredAppDao().deleteByPackageName(pkg)
+        database.managedAppDao().deleteByPackage(pkg)
 
-        assertTrue(database.blockScheduleDao().getForPackage(pkg).isEmpty())
-        val remainingEvents = database.blockEventDao().observeCountInRange(0L, 10_000L).first()
-        assertEquals(1, remainingEvents)
+        assertTrue(database.blockScheduleDao().getEnabledByPackage(pkg).isEmpty())
+        assertEquals(0, database.blockEventDao().observeCountInRange(0L, 10_000L).first())
+        assertTrue(database.dailyUsageSummaryDao().getByDate("2026-12-30").isEmpty())
     }
 
     @Test
-    fun upsertDailyUsageSummaryPreventsDuplicatesOnCompositeKey() = runTest {
-        val dateIso = "2026-12-30"
+    fun observeCountInRangeRespectsSemiOpenIntervalBoundaries() = runTest {
+        val pkg = "com.instagram.android"
+        database.managedAppDao().upsert(
+            ManagedAppEntity(pkg, "Instagram", 30, isActive = true, createdAt = 1_000L)
+        )
+        val startMillis = 10_000L
+        val endMillis = 20_000L
+
+        // Before start -> excluded
+        database.blockEventDao().insert(BlockEventEntity(packageName = pkg, timestamp = 9_999L, reason = BlockReason.SCHEDULE))
+        // Exactly at start -> included
+        database.blockEventDao().insert(BlockEventEntity(packageName = pkg, timestamp = startMillis, reason = BlockReason.DAILY_LIMIT))
+        // Inside range -> included
+        database.blockEventDao().insert(BlockEventEntity(packageName = pkg, timestamp = 15_000L, reason = BlockReason.SCHEDULE))
+        // Exactly at end -> excluded
+        database.blockEventDao().insert(BlockEventEntity(packageName = pkg, timestamp = endMillis, reason = BlockReason.DAILY_LIMIT))
+
+        val count = database.blockEventDao().observeCountInRange(startMillis, endMillis).first()
+        assertEquals(2, count)
+    }
+
+    @Test
+    fun observeCountsGroupedByPackageInRangeAggregatesWithoutNPlusOne() = runTest {
+        val insta = "com.instagram.android"
+        val tiktok = "com.zhiliaoapp.musically"
+        database.managedAppDao().upsert(ManagedAppEntity(insta, "Instagram", 30, true, 1_000L))
+        database.managedAppDao().upsert(ManagedAppEntity(tiktok, "TikTok", 45, true, 1_000L))
+
+        database.blockEventDao().insert(BlockEventEntity(packageName = insta, timestamp = 1_100L, reason = BlockReason.DAILY_LIMIT))
+        database.blockEventDao().insert(BlockEventEntity(packageName = insta, timestamp = 1_200L, reason = BlockReason.DAILY_LIMIT))
+        database.blockEventDao().insert(BlockEventEntity(packageName = tiktok, timestamp = 1_300L, reason = BlockReason.SCHEDULE))
+
+        val grouped = database.blockEventDao()
+            .observeCountsGroupedByPackageInRange(1_000L, 2_000L)
+            .first()
+            .associate { it.packageName to it.blockedCount }
+
+        assertEquals(2, grouped[insta])
+        assertEquals(1, grouped[tiktok])
+    }
+
+    @Test
+    fun upsertAllDailyUsageSummaryIsIdempotentOnCompositeKey() = runTest {
         val pkg = "com.zhiliaoapp.musically"
+        val date = "2026-12-30"
+        database.managedAppDao().upsert(ManagedAppEntity(pkg, "TikTok", 45, true, 1_000L))
 
-        database.dailyUsageSummaryDao().upsert(
-            DailyUsageSummaryEntity(
-                dateIso = dateIso,
-                packageName = pkg,
-                totalUsageMinutes = 42,
-                blockedAttemptsCount = 3
-            )
+        database.dailyUsageSummaryDao().upsertAll(
+            listOf(DailyUsageSummaryEntity(date = date, packageName = pkg, totalUsageMinutes = 40, blockedAttempts = 2))
         )
-        database.dailyUsageSummaryDao().upsert(
-            DailyUsageSummaryEntity(
-                dateIso = dateIso,
-                packageName = pkg,
-                totalUsageMinutes = 45,
-                blockedAttemptsCount = 4
-            )
+        database.dailyUsageSummaryDao().upsertAll(
+            listOf(DailyUsageSummaryEntity(date = date, packageName = pkg, totalUsageMinutes = 45, blockedAttempts = 4))
         )
 
-        val summaries = database.dailyUsageSummaryDao().getForDate(dateIso)
+        val summaries = database.dailyUsageSummaryDao().getByDate(date)
         assertEquals(1, summaries.size)
         assertEquals(45, summaries.first().totalUsageMinutes)
-        assertEquals(4, summaries.first().blockedAttemptsCount)
+        assertEquals(4, summaries.first().blockedAttempts)
+    }
+
+    @Test
+    fun typeConvertersRoundTripBlockReason() {
+        val converter = NodistTypeConverters()
+        BlockReason.entries.forEach { reason ->
+            val serialized = converter.fromBlockReason(reason)
+            assertEquals(reason.name, serialized)
+            assertEquals(reason, converter.toBlockReason(serialized))
+        }
     }
 }

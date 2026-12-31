@@ -23,7 +23,7 @@ class AppContainer(context: Context) {
 
     val monitoredAppRepository: MonitoredAppRepository by lazy {
         MonitoredAppRepository(
-            monitoredAppDao = database.monitoredAppDao(),
+            managedAppDao = database.managedAppDao(),
             blockScheduleDao = database.blockScheduleDao(),
             selfPackageName = appContext.packageName
         )

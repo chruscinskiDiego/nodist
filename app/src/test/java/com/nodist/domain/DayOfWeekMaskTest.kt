@@ -7,7 +7,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 
-class WeekdayMaskTest {
+class DayOfWeekMaskTest {
+
+    @Test
+    fun `standard preset masks match SPEC 03 bit values`() {
+        assertEquals(62, WeekdayMask.WEEKDAYS)
+        assertEquals(65, WeekdayMask.WEEKEND)
+        assertEquals(127, WeekdayMask.ALL_DAYS)
+    }
+
+    @Test
+    fun `java time DayOfWeek maps to exact SPEC 03 bit flags`() {
+        assertEquals(1, WeekdayMask.bitFor(DayOfWeek.SUNDAY))
+        assertEquals(2, WeekdayMask.bitFor(DayOfWeek.MONDAY))
+        assertEquals(4, WeekdayMask.bitFor(DayOfWeek.TUESDAY))
+        assertEquals(8, WeekdayMask.bitFor(DayOfWeek.WEDNESDAY))
+        assertEquals(16, WeekdayMask.bitFor(DayOfWeek.THURSDAY))
+        assertEquals(32, WeekdayMask.bitFor(DayOfWeek.FRIDAY))
+        assertEquals(64, WeekdayMask.bitFor(DayOfWeek.SATURDAY))
+    }
 
     @Test
     fun `mask validity enforces 1 to 127 boundaries`() {
@@ -16,23 +34,6 @@ class WeekdayMaskTest {
         assertFalse(WeekdayMask(128).isValid())
         assertTrue(WeekdayMask(1).isValid())
         assertTrue(WeekdayMask(127).isValid())
-    }
-
-    @Test
-    fun `all seven days map to distinct bits`() {
-        val allDays = WeekdayMask.of(
-            DayOfWeek.SUNDAY,
-            DayOfWeek.MONDAY,
-            DayOfWeek.TUESDAY,
-            DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY,
-            DayOfWeek.FRIDAY,
-            DayOfWeek.SATURDAY
-        )
-        assertEquals(127, allDays.bits)
-        DayOfWeek.entries.forEach { day ->
-            assertTrue(allDays.contains(day))
-        }
     }
 
     @Test

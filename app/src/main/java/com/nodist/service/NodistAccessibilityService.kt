@@ -29,7 +29,7 @@ class NodistAccessibilityService : AccessibilityService() {
         val container = (application as NodistApplication).container
         scope.launch {
             container.monitoredAppRepository
-                .observeEnabledApps()
+                .observeActiveAppsForProtection()
                 .collect { enabledApps ->
                     cachedAppsByPackage.set(enabledApps.associateBy { it.packageName })
                 }

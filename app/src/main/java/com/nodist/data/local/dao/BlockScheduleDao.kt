@@ -1,27 +1,37 @@
 package com.nodist.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Update
+import androidx.room.Upsert
 import com.nodist.data.local.entity.BlockScheduleEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BlockScheduleDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(schedule: BlockScheduleEntity): Long
+    @Query(
+        """
+        SELECT * FROM block_schedules
+        WHERE package_name = :packageName
+        ORDER BY start_minute_of_day ASC, end_minute_of_day ASC
+        """
+    )
+    fun observeByPackage(packageName: String): Flow<List<BlockScheduleEntity>>
 
-    @Update
-    suspend fun update(schedule: BlockScheduleEntity)
+    @Query(
+        """
+        SELECT * FROM block_schedules
+        WHERE package_name = :packageName AND is_enabled = 1
+        """
+    )
+    suspend fun getEnabledByPackage(packageName: String): List<BlockScheduleEntity>
 
-    @Query("UPDATE block_schedules SET is_enabled = :enabled WHERE id = :scheduleId")
-    suspend fun setEnabled(scheduleId: Long, enabled: Boolean)
+    @Upsert
+    suspend fun upsert(schedule: BlockScheduleEntity): Long
+
+    @Query("UPDATE block_schedules SET is_enabled = :isEnabled WHERE id = :scheduleId")
+    suspend fun setEnabled(scheduleId: Long, isEnabled: Boolean)
 
     @Query("DELETE FROM block_schedules WHERE id = :scheduleId")
     suspend fun deleteById(scheduleId: Long)
-
-    @Query("SELECT * FROM block_schedules WHERE package_name = :packageName ORDER BY start_minute_of_day ASC")
-    suspend fun getForPackage(packageName: String): List<BlockScheduleEntity>
 }

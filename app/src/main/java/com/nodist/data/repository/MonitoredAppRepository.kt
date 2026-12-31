@@ -1,39 +1,56 @@
 package com.nodist.data.repository
 
 import com.nodist.data.local.dao.BlockScheduleDao
-import com.nodist.data.local.dao.MonitoredAppDao
-import com.nodist.data.local.dao.MonitoredAppWithSchedules
+import com.nodist.data.local.dao.ManagedAppDao
 import com.nodist.data.local.entity.BlockScheduleEntity
-import com.nodist.data.local.entity.MonitoredAppEntity
+import com.nodist.data.local.entity.ManagedAppEntity
+import com.nodist.data.local.model.ManagedAppWithSchedules
 import com.nodist.domain.evaluator.RuleValidator
 import com.nodist.domain.evaluator.ValidationResult
 import com.nodist.domain.model.BlockSchedule
 import com.nodist.domain.model.ManagedApp
 import com.nodist.domain.model.WeekdayMask
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class MonitoredAppRepository(
-    private val monitoredAppDao: MonitoredAppDao,
+    private val managedAppDao: ManagedAppDao,
     private val blockScheduleDao: BlockScheduleDao,
     private val selfPackageName: String
 ) {
 
+    /**
+     * Reactive stream for NodistAccessibilityService in-memory cache (SPEC 03 Section 6.1):
+     * includes only active managed apps and filters schedules to isEnabled == true.
+     */
+    fun observeActiveAppsForProtection(): Flow<List<ManagedApp>> =
+        managedAppDao.observeActiveAppsWithSchedules().map { list ->
+            list.map { it.toDomain(onlyEnabledSchedules = true) }
+        }
+
     fun observeEnabledApps(): Flow<List<ManagedApp>> =
-        monitoredAppDao.observeEnabledAppsWithSchedules().map { list ->
-            list.map { it.toDomain() }
+        managedAppDao.observeActiveAppsWithSchedules().map { list ->
+            list.map { it.toDomain(onlyEnabledSchedules = false) }
         }
 
-    fun observeAllApps(): Flow<List<ManagedApp>> =
-        monitoredAppDao.observeAllAppsWithSchedules().map { list ->
-            list.map { it.toDomain() }
+    fun observeApp(packageName: String): Flow<ManagedApp?> = combine(
+        managedAppDao.observeByPackage(packageName),
+        blockScheduleDao.observeByPackage(packageName)
+    ) { app, schedules ->
+        app?.let { entity ->
+            ManagedApp(
+                packageName = entity.packageName,
+                appName = entity.appName,
+                isMonitoringEnabled = entity.isActive,
+                dailyLimitMinutes = entity.dailyLimitMinutes,
+                schedules = schedules.map { it.toDomain() }
+            )
         }
-
-    fun observeApp(packageName: String): Flow<ManagedApp?> =
-        monitoredAppDao.observeAppWithSchedules(packageName).map { it?.toDomain() }
+    }
 
     suspend fun getEnabledPackageNames(): List<String> =
-        monitoredAppDao.getEnabledPackageNames()
+        managedAppDao.getActiveApps().map { it.packageName }
 
     suspend fun setMonitoringEnabled(
         packageName: String,
@@ -43,40 +60,42 @@ class MonitoredAppRepository(
     ) {
         if (packageName.isBlank() || packageName == selfPackageName) return
 
-        val existing = monitoredAppDao.getByPackageName(packageName)
+        val existing = managedAppDao.getByPackage(packageName)
         if (existing == null) {
             if (enabled) {
-                monitoredAppDao.upsert(
-                    MonitoredAppEntity(
+                managedAppDao.upsert(
+                    ManagedAppEntity(
                         packageName = packageName,
                         appName = appName,
-                        isMonitoringEnabled = true,
                         dailyLimitMinutes = null,
-                        createdAtEpochMs = nowEpochMs,
-                        updatedAtEpochMs = nowEpochMs
+                        isActive = true,
+                        createdAt = nowEpochMs
                     )
                 )
             }
         } else {
-            monitoredAppDao.upsert(
-                existing.copy(
-                    appName = appName.ifBlank { existing.appName },
-                    isMonitoringEnabled = enabled,
-                    updatedAtEpochMs = nowEpochMs
+            // Non-destructive deactivation preserves rules and history (SPEC 03 Section 5).
+            if (!enabled) {
+                managedAppDao.setActive(packageName, isActive = false)
+            } else {
+                managedAppDao.upsert(
+                    existing.copy(
+                        appName = appName.ifBlank { existing.appName },
+                        isActive = true
+                    )
                 )
-            )
+            }
         }
     }
 
     suspend fun setDailyLimit(
         packageName: String,
-        dailyLimitMinutes: Int?,
-        nowEpochMs: Long = System.currentTimeMillis()
+        dailyLimitMinutes: Int?
     ): ValidationResult {
         val validation = RuleValidator.validateDailyLimit(dailyLimitMinutes)
         if (validation is ValidationResult.Invalid) return validation
 
-        monitoredAppDao.updateDailyLimit(packageName, dailyLimitMinutes, nowEpochMs)
+        managedAppDao.updateDailyLimit(packageName, dailyLimitMinutes)
         return ValidationResult.Valid
     }
 
@@ -90,7 +109,7 @@ class MonitoredAppRepository(
         val validation = RuleValidator.validateSchedule(startMinuteOfDay, endMinuteOfDay, daysOfWeek)
         if (validation is ValidationResult.Invalid) return validation
 
-        blockScheduleDao.insert(
+        blockScheduleDao.upsert(
             BlockScheduleEntity(
                 packageName = packageName,
                 startMinuteOfDay = startMinuteOfDay,
@@ -113,7 +132,7 @@ class MonitoredAppRepository(
         )
         if (validation is ValidationResult.Invalid) return validation
 
-        blockScheduleDao.update(
+        blockScheduleDao.upsert(
             BlockScheduleEntity(
                 id = schedule.id,
                 packageName = packageName,
@@ -134,19 +153,29 @@ class MonitoredAppRepository(
         blockScheduleDao.deleteById(scheduleId)
     }
 
-    private fun MonitoredAppWithSchedules.toDomain(): ManagedApp = ManagedApp(
-        packageName = app.packageName,
-        appName = app.appName,
-        isMonitoringEnabled = app.isMonitoringEnabled,
-        dailyLimitMinutes = app.dailyLimitMinutes,
-        schedules = schedules.map { entity ->
-            BlockSchedule(
-                id = entity.id,
-                startMinuteOfDay = entity.startMinuteOfDay,
-                endMinuteOfDay = entity.endMinuteOfDay,
-                daysOfWeek = WeekdayMask(entity.daysOfWeekMask),
-                isEnabled = entity.isEnabled
-            )
-        }
+    /**
+     * Permanent deletion cascading across block_schedules, block_events, and daily_usage_summary.
+     */
+    suspend fun deleteManagedApp(packageName: String) {
+        managedAppDao.deleteByPackage(packageName)
+    }
+
+    private fun ManagedAppWithSchedules.toDomain(onlyEnabledSchedules: Boolean): ManagedApp =
+        ManagedApp(
+            packageName = app.packageName,
+            appName = app.appName,
+            isMonitoringEnabled = app.isActive,
+            dailyLimitMinutes = app.dailyLimitMinutes,
+            schedules = schedules
+                .let { list -> if (onlyEnabledSchedules) list.filter { it.isEnabled } else list }
+                .map { it.toDomain() }
+        )
+
+    private fun BlockScheduleEntity.toDomain(): BlockSchedule = BlockSchedule(
+        id = id,
+        startMinuteOfDay = startMinuteOfDay,
+        endMinuteOfDay = endMinuteOfDay,
+        daysOfWeek = WeekdayMask(daysOfWeekMask),
+        isEnabled = isEnabled
     )
 }

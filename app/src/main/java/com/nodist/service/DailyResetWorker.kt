@@ -9,6 +9,7 @@ import com.nodist.data.repository.MonitoredAppRepository
 import com.nodist.data.repository.UsageHistoryRepository
 import com.nodist.data.system.UsageStatsProvider
 import java.time.LocalDate
+import java.time.ZoneId
 
 class DailyResetWorker(
     appContext: Context,
@@ -38,32 +39,40 @@ class DailyResetWorker(
 
     companion object {
         const val KEY_TARGET_DATE_ISO = "key_target_date_iso"
+        const val RAW_EVENT_RETENTION_DAYS = 90L
 
         suspend fun consolidateDate(
             date: LocalDate,
             monitoredAppRepository: MonitoredAppRepository,
             usageHistoryRepository: UsageHistoryRepository,
-            usageStatsProvider: UsageStatsProvider
+            usageStatsProvider: UsageStatsProvider,
+            zoneId: ZoneId = ZoneId.systemDefault()
         ) {
-            val enabledPackages = monitoredAppRepository.getEnabledPackageNames()
-            val blockedPackages = usageHistoryRepository.getDistinctBlockedPackagesForDate(date)
-            val allPackages = (enabledPackages + blockedPackages).toSet()
-            if (allPackages.isEmpty()) return
+            val activePackages = monitoredAppRepository.getEnabledPackageNames()
+            val blockedPackages = usageHistoryRepository.getDistinctBlockedPackagesForDate(date, zoneId)
+            val allPackages = (activePackages + blockedPackages).toSet()
 
-            val usageByPackage = usageStatsProvider.getUsageMinutesForDate(allPackages, date)
-            val dateIso = date.toString()
+            if (allPackages.isNotEmpty()) {
+                val usageByPackage = usageStatsProvider.getUsageMinutesForDate(allPackages, date)
+                val dateIso = date.toString()
 
-            val summaries = allPackages.map { pkg ->
-                val attempts = usageHistoryRepository.countBlockEventsForDate(pkg, date)
-                DailyUsageSummaryEntity(
-                    dateIso = dateIso,
-                    packageName = pkg,
-                    totalUsageMinutes = (usageByPackage[pkg] ?: 0).coerceAtLeast(0),
-                    blockedAttemptsCount = attempts.coerceAtLeast(0)
-                )
+                val summaries = allPackages.map { pkg ->
+                    val attempts = usageHistoryRepository.countBlockEventsForDate(pkg, date, zoneId)
+                    DailyUsageSummaryEntity(
+                        date = dateIso,
+                        packageName = pkg,
+                        totalUsageMinutes = (usageByPackage[pkg] ?: 0).coerceAtLeast(0),
+                        blockedAttempts = attempts.coerceAtLeast(0)
+                    )
+                }
+
+                usageHistoryRepository.upsertDailySummaries(summaries)
             }
 
-            usageHistoryRepository.upsertDailySummaries(summaries)
+            // Light retention cleanup (SPEC 03 Section 5): runs ONLY after upsertAll succeeds.
+            val cutoffDate = date.plusDays(1).minusDays(RAW_EVENT_RETENTION_DAYS)
+            val cutoffMillis = cutoffDate.atStartOfDay(zoneId).toInstant().toEpochMilli()
+            usageHistoryRepository.pruneBlockEventsOlderThan(cutoffMillis)
         }
     }
 }
