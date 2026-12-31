@@ -39,7 +39,7 @@
         </activity>
 
         <activity
-            android:name=".ui.block.BlockActivity"
+            android:name=".ui.blocker.BlockingActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"

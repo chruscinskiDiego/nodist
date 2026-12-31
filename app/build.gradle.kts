@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.nodist"
+    namespace = "com.nodist"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.nodist"
+        applicationId = "com.nodist"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
