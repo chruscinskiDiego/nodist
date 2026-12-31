@@ -104,7 +104,7 @@ internal fun ScheduleEditorSheetContent(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = NodistSpacing.lg, vertical = NodistSpacing.md),
+            .padding(horizontal = NodistSpacing.md, vertical = NodistSpacing.md),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Text(

@@ -7,8 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,10 +67,11 @@ fun DayOfWeekSelector(
             val fullName = stringResource(spec.fullNameRes)
             val shortLabel = stringResource(spec.shortLabelRes)
 
-            // 48.dp touch target wrapping a 40.dp circular visual button
+            // Equal-width slot with >= 48.dp vertical touch height and guaranteed 1:1 circular button
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
                     .clip(CircleShape)
                     .testTag("day_bit_${spec.bit}")
                     .semantics {
@@ -82,7 +86,10 @@ fun DayOfWeekSelector(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .padding(horizontal = 2.dp)
+                        .widthIn(max = 40.dp)
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                         .clip(CircleShape)
                         .background(
                             if (isSelected) NodistNavyDeep else NodistSurfaceVariant
